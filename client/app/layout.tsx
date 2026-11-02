@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "TALK2BIZZ",
-  description: "TALK2BIZZ",
+  description: "Talk to your business in a new way",
 };
 
 export default function RootLayout({
