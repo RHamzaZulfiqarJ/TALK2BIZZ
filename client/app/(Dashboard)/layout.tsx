@@ -76,7 +76,7 @@ export default function DashboardLayout({
 
       {/* Top Brand Header */}
       <header className="sticky top-0 z-50 border-b border-[#E8DCD1] bg-[#FAF8F5]/95 backdrop-blur-xl">
-        <div className="mx-auto flex h-[76px] max-w-[1600px] items-center justify-between px-5 md:px-8 lg:px-10">
+        <div className="flex h-[76px] items-center justify-between px-5 md:px-8 lg:px-10">
 
           {/* Brand */}
           <Link href="/Dashboard" className="flex items-center gap-3">
@@ -133,10 +133,21 @@ export default function DashboardLayout({
 
           </div>
         </div>
+      </header>
 
-        {/* Horizontal Navigation */}
-        <div className="border-t border-[#E8DCD1]/80">
-          <nav className="mx-auto flex max-w-[1600px] items-center gap-1 overflow-x-auto px-5 py-2 md:px-8 lg:px-10">
+      {/* Dashboard Layout */}
+      <div className="flex min-h-[calc(100vh-76px)]">
+
+        {/* Vertical Sidebar */}
+        <aside className="sticky top-[76px] hidden h-[calc(100vh-76px)] w-[250px] shrink-0 border-r border-[#E8DCD1] bg-[#FAF8F5] px-4 py-7 md:block">
+
+          <div className="mb-5 px-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#A18B7C]">
+              Workspace
+            </p>
+          </div>
+
+          <nav className="flex flex-col gap-1.5">
             {navigation.map((item) => {
               const Icon = item.icon;
 
@@ -149,39 +160,56 @@ export default function DashboardLayout({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2.5 text-xs font-medium transition-all duration-200 ${
+                  className={`group flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200 ${
                     isActive
                       ? "bg-[#8B624B] text-white shadow-sm"
                       : "text-[#79685D] hover:bg-[#F1E6DC] hover:text-[#443832]"
                   }`}
                 >
-                  <Icon size={15} />
+                  <Icon
+                    size={18}
+                    className={
+                      isActive
+                        ? "text-white"
+                        : "text-[#8B624B] group-hover:text-[#443832]"
+                    }
+                  />
                   {item.name}
                 </Link>
               );
             })}
           </nav>
-        </div>
-      </header>
 
-      {/* Main Workspace */}
-      <main className="mx-auto w-full max-w-[1600px] px-5 py-7 md:px-8 md:py-9 lg:px-10">
+          {/* Sidebar Footer */}
+          <div className="absolute bottom-6 left-4 right-4 rounded-xl border border-[#E8DCD1] bg-[#F5EEE8] p-4">
+            <p className="text-xs font-semibold text-[#443832]">
+              Human-Supervised AI
+            </p>
+            <p className="mt-1 text-[11px] leading-5 text-[#79685D]">
+              Review and approve important AI actions before execution.
+            </p>
+          </div>
+        </aside>
 
-        {/* Page Heading */}
-        <div className="mb-8">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#443832] md:text-3xl">
-            {currentPage.title}
-          </h1>
+        {/* Main Workspace */}
+        <main className="min-w-0 flex-1 px-5 py-7 md:px-8 md:py-9 lg:px-10">
 
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#79685D]">
-            {currentPage.description}
-          </p>
-        </div>
+          {/* Page Heading */}
+          <div className="mb-8">
+            <h1 className="text-2xl font-semibold tracking-tight text-[#443832] md:text-3xl">
+              {currentPage.title}
+            </h1>
 
-        {/* Individual Page Content */}
-        {children}
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#79685D]">
+              {currentPage.description}
+            </p>
+          </div>
 
-      </main>
+          {/* Individual Page Content */}
+          {children}
+
+        </main>
+      </div>
     </div>
   );
 }
