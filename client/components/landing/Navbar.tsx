@@ -50,7 +50,7 @@ export default function Navbar() {
 
         {/* Desktop Actions */}
         <div className="hidden items-center gap-3 sm:flex">
-          <Link href="/login">
+          <Link href="/Login">
             <Button
               variant="ghost"
               className="rounded-full px-5 font-medium text-[#443832] transition-colors hover:bg-[#F1E6DC] hover:text-[#8B624B]"
@@ -59,7 +59,7 @@ export default function Navbar() {
             </Button>
           </Link>
 
-          <Link href="/login">
+          <Link href="/Login">
             <Button className="rounded-full bg-[#8B624B] px-6 font-semibold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#C18B68] hover:shadow-md">
               Get Started
               <ArrowUpRight className="ml-2 h-4 w-4" />
@@ -106,7 +106,7 @@ export default function Navbar() {
           ))}
 
           <div className="mt-5 flex flex-col gap-3">
-            <Link href="/login" onClick={() => setIsMenuOpen(false)}>
+            <Link href="/Login" onClick={() => setIsMenuOpen(false)}>
               <Button
                 variant="outline"
                 className="w-full rounded-full border-[#8B624B]/30 text-[#443832]"
@@ -115,7 +115,7 @@ export default function Navbar() {
               </Button>
             </Link>
 
-            <Link href="/login" onClick={() => setIsMenuOpen(false)}>
+            <Link href="/Login" onClick={() => setIsMenuOpen(false)}>
               <Button className="w-full rounded-full bg-[#8B624B] text-white hover:bg-[#C18B68]">
                 Get Started
                 <ArrowUpRight className="ml-2 h-4 w-4" />

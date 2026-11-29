@@ -112,7 +112,7 @@ export default function Hero() {
           {/* Buttons */}
           <div className="mt-9 flex flex-wrap items-center gap-4 sm:gap-6">
             <Link
-              href="/login"
+              href="/Login"
               className="group inline-flex items-center gap-3 rounded-full bg-[#8B624B] px-7 py-4 text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:bg-[#C18B68] hover:shadow-lg"
             >
               Get Started

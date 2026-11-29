@@ -52,7 +52,7 @@ export default function Footer() {
               </div>
 
               <Link
-                href="/login"
+                href="/Login"
                 className="group inline-flex w-fit shrink-0 items-center gap-3 rounded-full bg-[#8B624B] px-7 py-4 text-sm font-semibold text-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:bg-[#C18B68] hover:shadow-lg"
               >
                 Get Started
