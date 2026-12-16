@@ -35,6 +35,10 @@ Rules for the database, API and code. If you need to break one, log the reason i
    values match the models.
 4. Never edit a migration that has already been applied to a shared database. Add a
    new one.
+5. Every new table gets row-level security in its migration:
+   `op.execute('ALTER TABLE <table> ENABLE ROW LEVEL SECURITY')`. Supabase exposes
+   tables in `public` through its REST API otherwise. `tests/test_migrations.py`
+   fails if a table is missing it.
 
 ## API
 
