@@ -46,7 +46,7 @@ Vercel do not, so keep new route folders lowercase too.
 | [docs/conventions.md](docs/conventions.md) | Naming, keys, timestamps, money, schema-change workflow, API and test rules |
 | [docs/database/erd.md](docs/database/erd.md) | ERD v2 (Mermaid). All 17 tables are implemented in `server/app/models/` |
 | [docs/database/data-dictionary.md](docs/database/data-dictionary.md) | Allowed values, status transitions, business rules, extraction schema, privacy and retention |
-| [docs/modules.md](docs/modules.md) | Module plan and build order for v1 (structure and flow; AI steps are stubs) |
+| [docs/modules.md](docs/modules.md) | Module plan for v1: 13 modules split into 81 sub-modules (one pull request each), build order, milestones and status |
 | [docs/decisions.md](docs/decisions.md) | Accepted, proposed and open decisions |
 
 Read the conventions before adding a table or endpoint. Every schema change updates

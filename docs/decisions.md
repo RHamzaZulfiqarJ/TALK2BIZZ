@@ -27,6 +27,7 @@ supervisor), **Open** (undecided, with who decides).
 | D-014 | 2026-12-16 | `server/tests/test_docs_sync.py` fails when the ERD or data dictionary disagrees with the models | Keeps the documentation from drifting as the schema changes |
 | D-015 | 2026-12-16 | Build v1 module by module ([modules.md](modules.md)), server first and then frontend. v1 delivers the structure and the full flow; AI steps (discovery source, analysis, conversation, extraction, speech) are stub implementations behind interfaces in `server/app/integrations/`. Calls in v1 are typed in a browser call console | Lets the flow be demonstrated before the models are trained; models are swapped in later without changing modules (NFR-10) |
 | D-016 | 2026-12-16 | Discovery in v1 uses sample data only (fictional businesses in `server/app/data/sample_businesses.json`). Real business-data sources come in later versions | Resolves former open question O-8; cost and terms of use are reviewed when a real source is added |
+| D-017 | 2026-12-16 | Modules are split into 81 small sub-modules ([modules.md](modules.md)). Each sub-module is one branch (`feature/m<module>.<n>-<name>`) and one pull request, and is marked Done in modules.md in that pull request | Steady, reviewable progress; teammates can take independent sub-modules in parallel |
 
 ## Proposed
 
