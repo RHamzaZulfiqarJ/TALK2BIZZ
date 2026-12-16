@@ -1,0 +1,125 @@
+{
+  "_note": "Fictional businesses for development and demos (decision D-016). Names are invented; web addresses use the reserved .example domain; no phone numbers are included. Used by `python -m app.seed` and, from M5, by the sample discovery source.",
+  "businesses": [
+    {
+      "external_id": "sample-001",
+      "name": "Zaiqa Grill House",
+      "industry": "restaurant",
+      "description": "Family BBQ and karahi restaurant with dine-in and takeaway.",
+      "address": "Main Boulevard, Gulberg III",
+      "city": "Lahore",
+      "website_url": null,
+      "social_media_url": "https://social.example/zaiqagrill"
+    },
+    {
+      "external_id": "sample-002",
+      "name": "Noor Beauty Lounge",
+      "industry": "salon",
+      "description": "Ladies salon offering bridal makeup, hair and skin care.",
+      "address": "Block 5, Clifton",
+      "city": "Karachi",
+      "website_url": null,
+      "social_media_url": "https://social.example/noorbeauty"
+    },
+    {
+      "external_id": "sample-003",
+      "name": "Shifa Family Clinic",
+      "industry": "clinic",
+      "description": "General physician and child specialist; walk-in appointments only.",
+      "address": "F-10 Markaz",
+      "city": "Islamabad",
+      "website_url": null,
+      "social_media_url": null
+    },
+    {
+      "external_id": "sample-004",
+      "name": "Sweet Crumbs Bakery",
+      "industry": "bakery",
+      "description": "Custom cakes, bakery items and catering orders.",
+      "address": "DHA Phase 5",
+      "city": "Lahore",
+      "website_url": "https://sweetcrumbs.example",
+      "social_media_url": "https://social.example/sweetcrumbs"
+    },
+    {
+      "external_id": "sample-005",
+      "name": "Al-Rehman Pharmacy",
+      "industry": "pharmacy",
+      "description": "24-hour pharmacy with home delivery by phone order.",
+      "address": "Saddar",
+      "city": "Rawalpindi",
+      "website_url": null,
+      "social_media_url": null
+    },
+    {
+      "external_id": "sample-006",
+      "name": "Iron Pulse Gym",
+      "industry": "gym",
+      "description": "Gym and fitness classes; memberships handled in person.",
+      "address": "Johar Town",
+      "city": "Lahore",
+      "website_url": "https://ironpulse.example",
+      "social_media_url": null
+    },
+    {
+      "external_id": "sample-007",
+      "name": "Mehran Tailors",
+      "industry": "tailor",
+      "description": "Gents tailoring, shalwar kameez and waistcoats; orders by appointment.",
+      "address": "Tariq Road",
+      "city": "Karachi",
+      "website_url": null,
+      "social_media_url": "https://social.example/mehrantailors"
+    },
+    {
+      "external_id": "sample-008",
+      "name": "Bright Minds Tuition Centre",
+      "industry": "education",
+      "description": "Matric and O-level tuition; admissions through phone calls.",
+      "address": "Satellite Town",
+      "city": "Rawalpindi",
+      "website_url": null,
+      "social_media_url": "https://social.example/brightminds"
+    },
+    {
+      "external_id": "sample-009",
+      "name": "Kohsar Auto Workshop",
+      "industry": "auto_repair",
+      "description": "Car servicing and repairs; bookings only by phone.",
+      "address": "I-9 Industrial Area",
+      "city": "Islamabad",
+      "website_url": null,
+      "social_media_url": null
+    },
+    {
+      "external_id": "sample-010",
+      "name": "Chai Khana Cafe",
+      "industry": "cafe",
+      "description": "Tea, paratha rolls and evening snacks; busy weekend crowd.",
+      "address": "Liberty Market",
+      "city": "Lahore",
+      "website_url": "https://chaikhana-old.example",
+      "social_media_url": "https://social.example/chaikhana"
+    },
+    {
+      "external_id": "sample-011",
+      "name": "Smile Line Dental Care",
+      "industry": "clinic",
+      "description": "Dental clinic; appointments and reminders managed on paper.",
+      "address": "North Nazimabad",
+      "city": "Karachi",
+      "website_url": "https://smileline.example",
+      "social_media_url": null
+    },
+    {
+      "external_id": "sample-012",
+      "name": "Rangoli Event Decor",
+      "industry": "events",
+      "description": "Wedding and event decoration; quotes sent on messaging apps.",
+      "address": "Model Town",
+      "city": "Lahore",
+      "website_url": null,
+      "social_media_url": "https://social.example/rangolidecor"
+    }
+  ]
+}

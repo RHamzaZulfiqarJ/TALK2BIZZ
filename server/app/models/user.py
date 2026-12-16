@@ -1,61 +1,28 @@
+from sqlalchemy import Boolean, Column, DateTime, String
 
-from sqlalchemy import (
-    Column,
-    Integer,
-    String,
-    Boolean,
-    DateTime,
-    func,
-)
 from app.database import Base
+from app.models.mixins import TimestampMixin, uuid_pk
+from app.models.values import USER_ROLES, one_of
 
 
-class User(Base):
+class User(TimestampMixin, Base):
     __tablename__ = "users"
+    __table_args__ = (one_of("role", USER_ROLES),)
 
-    user_id = Column(
-        Integer,
-        primary_key=True,
-        index=True,
-        autoincrement=True
-    )
+    id = uuid_pk()
 
-    user_fname = Column(String(100), nullable=False)
+    first_name = Column(String(100), nullable=False)
+    last_name = Column(String(100), nullable=False)
 
-    user_lname = Column(String(100), nullable=False)
+    # Always stored lowercase.
+    email = Column(String(255), nullable=False, unique=True)
 
-    user_email = Column(
-        String(255),
-        unique=True,
-        index=True,
-        nullable=False
-    )
+    password_hash = Column(String(255), nullable=False)
 
-    user_password = Column(String(255), nullable=False)
+    # Every account is an admin until registration is restricted (docs/decisions.md D-005).
+    role = Column(String(20), nullable=False, default="admin", server_default="admin")
 
-    user_isActive = Column(
-        Boolean,
-        nullable=False,
-        default=True,
-        server_default="true"
-    )
+    is_active = Column(Boolean, nullable=False, default=True, server_default="true")
 
-    user_isDeleted = Column(
-        Boolean,
-        nullable=False,
-        default=False,
-        server_default="false"
-    )
-
-    created_at = Column(
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now()
-    )
-
-    updated_at = Column(
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
-        onupdate=func.now()
-    )
+    # Soft delete: set instead of deleting the row.
+    deleted_at = Column(DateTime(timezone=True), nullable=True)

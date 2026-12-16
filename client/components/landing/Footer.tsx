@@ -9,10 +9,8 @@ const footerLinks = [
 ];
 
 const quickLinks = [
-  { label: "Privacy Policy", href: "/privacy-policy" },
-  { label: "Terms & Conditions", href: "/terms" },
-  { label: "Contact Us", href: "/contact" },
-  { label: "Help Center", href: "/help-center" },
+  { label: "Sign In", href: "/login" },
+  { label: "Create Account", href: "/register" },
 ];
 
 export default function Footer() {
@@ -34,7 +32,7 @@ export default function Footer() {
                 <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#8B624B]/20 bg-white/60 px-4 py-2">
                   <Sparkles className="h-4 w-4 text-[#8B624B]" />
                   <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#79685D]">
-                    Let's get started
+                    Let&apos;s get started
                   </span>
                 </div>
 
@@ -52,7 +50,7 @@ export default function Footer() {
               </div>
 
               <Link
-                href="/Login"
+                href="/login"
                 className="group inline-flex w-fit shrink-0 items-center gap-3 rounded-full bg-[#8B624B] px-7 py-4 text-sm font-semibold text-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:bg-[#C18B68] hover:shadow-lg"
               >
                 Get Started

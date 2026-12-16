@@ -1,28 +1,43 @@
-from pydantic import BaseModel, EmailStr, Field, ConfigDict
+import uuid
 from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+# API field names match the database column names (docs/conventions.md).
+
 
 # Data required for user registration
 class UserRegister(BaseModel):
-    user_fname: str = Field(min_length=2, max_length=100)
-    user_lname: str = Field(min_length=2, max_length=100)
-    user_email: EmailStr
-    user_password: str = Field(min_length=8, max_length=128)
+    first_name: str = Field(min_length=2, max_length=100)
+    last_name: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
 
 
 # Data required for user login
 class UserLogin(BaseModel):
-    user_email: EmailStr
-    user_password: str
+    email: EmailStr
+    password: str
 
 
-# Data returned to the frontend
+# Data returned to the frontend (never includes the password hash)
 class UserResponse(BaseModel):
-    user_id: int
-    user_fname: str
-    user_lname: str
-    user_email: EmailStr
-    user_isActive: bool
+    id: uuid.UUID
+    first_name: str
+    last_name: str
+    email: EmailStr
+    role: str
+    is_active: bool
     created_at: datetime
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class LoginResponse(BaseModel):
+    message: str
+    user: UserResponse
+
+
+class MessageResponse(BaseModel):
+    message: str
