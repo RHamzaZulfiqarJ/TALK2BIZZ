@@ -1,14 +1,25 @@
-
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+
+import { authApi, toApiError } from "@/lib/api";
 
 export default function Login() {
     const [showPassword, setShowPassword] = useState(false);
 
     const router = useRouter();
+
+    // Already signed in? Go straight to the dashboard.
+    useEffect(() => {
+        const controller = new AbortController();
+        authApi
+            .getMe(controller.signal)
+            .then(() => router.replace("/dashboard"))
+            .catch(() => {});
+        return () => controller.abort();
+    }, [router]);
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -45,50 +56,13 @@ export default function Login() {
         setLoading(true);
 
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/auth/login`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                credentials: "include",
-                body: JSON.stringify({
-                    user_email: email.trim(),
-                    user_password: password,
-                }),
-            });
-
-            const data = await response.json().catch(() => null);
-
-            if (!response.ok) {
-                // Handle FastAPI validation errors (422)
-                if (Array.isArray(data?.detail)) {
-                    const fieldErrors: typeof errors = {};
-
-                    data.detail.forEach((issue: { loc?: (string | number)[]; msg?: string }) => {
-                        const field = issue.loc?.[issue.loc.length - 1];
-
-                        if (field === "user_email") {
-                            fieldErrors.email = issue.msg || "Invalid email address.";
-                        } else if (field === "user_password") {
-                            fieldErrors.password = issue.msg || "Invalid password.";
-                        }
-                    });
-
-                    setErrors(fieldErrors);
-                    setFormError("Please check the highlighted fields and try again.");
-                } else {
-                    setFormError(
-                        typeof data?.detail === "string" ? data.detail : "Unable to sign in. Please try again.",
-                    );
-                }
-
-                return;
-            }
-
-            router.replace("/Dashboard");
+            await authApi.login(email.trim(), password);
+            router.replace("/dashboard");
             router.refresh();
-        } catch {
-            setFormError("Unable to connect to the server. Please try again.");
+        } catch (caught) {
+            const error = toApiError(caught);
+            setErrors({ email: error.fieldErrors.email, password: error.fieldErrors.password });
+            setFormError(error.message);
         } finally {
             setLoading(false);
         }
@@ -99,7 +73,7 @@ export default function Login() {
             <aside className="relative flex min-h-[210px] flex-col justify-between overflow-hidden border-b border-[#deddd8] p-6 sm:p-10 lg:min-h-screen lg:border-b-0 lg:border-r">
                 <div className="flex items-center justify-between">
                     <Link href="/" className="text-2xl font-bold tracking-[-0.08em]">
-                        NEXORA<span className="text-[#861b40]">.</span>
+                        TALK2BIZZ<span className="text-[#861b40]">.</span>
                     </Link>
 
                     <span className="text-[10px] tracking-[0.2em] text-[#77756f]">DIGITAL WORKSPACE</span>
@@ -136,7 +110,7 @@ export default function Login() {
 
                     <div className="mt-8 flex items-center justify-between border-t border-[#deddd8] pt-4 text-[9px] tracking-[0.2em] text-[#77756f]">
                         <span>FIG. 001 — SYSTEM ARCHITECTURE</span>
-                        <span>NX / 01</span>
+                        <span>T2B / 01</span>
                     </div>
                 </div>
 
@@ -153,8 +127,8 @@ export default function Login() {
                 </div>
 
                 <div className="hidden items-center justify-between border-t border-[#deddd8] pt-5 text-[9px] tracking-[0.15em] text-[#77756f] lg:flex">
-                    <span>EST. 2026 — NEXORA</span>
-                    <span>31° 28' N / 74° 17' E</span>
+                    <span>EST. 2026 — TALK2BIZZ</span>
+                    <span>31° 28&apos; N / 74° 17&apos; E</span>
                 </div>
             </aside>
 
@@ -162,7 +136,7 @@ export default function Login() {
                 <header className="flex items-center justify-between">
                     <span className="text-[10px] font-medium tracking-[0.2em] text-[#77756f]">ACCOUNT / 01</span>
 
-                    <Link href="/Register" className="text-xs text-[#77756f] transition hover:text-[#861b40]">
+                    <Link href="/register" className="text-xs text-[#77756f] transition hover:text-[#861b40]">
                         New here? <span className="text-[#171715] underline underline-offset-4">Create account</span>
                     </Link>
                 </header>
@@ -212,13 +186,6 @@ export default function Login() {
                                 <label htmlFor="password" className="text-[10px] font-semibold tracking-[0.18em]">
                                     PASSWORD
                                 </label>
-
-                                <Link
-                                    href="/forgot-password"
-                                    className="text-xs text-[#77756f] transition hover:text-[#861b40]"
-                                >
-                                    Forgot password?
-                                </Link>
                             </div>
 
                             <div className="flex items-center border-b border-[#c9c7c0] transition focus-within:border-[#861b40]">
@@ -261,7 +228,7 @@ export default function Login() {
                             className="group flex w-full items-center justify-between bg-[#861b40] px-6 py-5 text-white transition hover:bg-[#68132f] disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             <span className="text-xs font-semibold tracking-[0.15em]">
-                                {loading ? "SIGNING IN..." : "SIGN IN TO NEXORA"}
+                                {loading ? "SIGNING IN..." : "SIGN IN TO TALK2BIZZ"}
                             </span>
 
                             <span className="text-lg transition-transform group-hover:translate-x-1">
@@ -281,11 +248,7 @@ export default function Login() {
                 </div>
 
                 <footer className="flex flex-col justify-between gap-3 border-t border-[#deddd8] pt-5 text-[9px] tracking-[0.12em] text-[#96948c] sm:flex-row">
-                    <span>© 2026 NEXORA. ALL RIGHTS RESERVED.</span>
-                    <div className="flex gap-5">
-                        <Link href="/privacy">PRIVACY</Link>
-                        <Link href="/terms">TERMS</Link>
-                    </div>
+                    <span>© 2026 TALK2BIZZ. ALL RIGHTS RESERVED.</span>
                 </footer>
             </section>
         </main>

@@ -1,27 +1,27 @@
-
 from datetime import datetime, timedelta, timezone
 
-from fastapi import HTTPException, Response, status
-from sqlalchemy.orm import Session
+from fastapi import HTTPException, Response
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
+from app.config import settings
+from app.core.security import (
+    clear_session_cookie,
+    generate_session_token,
+    hash_password,
+    hash_session_token,
+    set_session_cookie,
+    verify_password,
+)
 from app.models.user import User
 from app.models.user_session import UserSession
-from app.schemas.user import UserRegister, UserLogin
-from app.core.security import (
-    hash_password,
-    verify_password,
-    generate_session_token,
-    hash_session_token,
-)
+from app.schemas.user import LoginResponse, UserLogin, UserRegister, UserResponse
 
 
-def register_user_controller(user_data: UserRegister, db: Session):
-    email = str(user_data.user_email).lower()
+def register_user_controller(user_data: UserRegister, db: Session) -> User:
+    email = str(user_data.email).lower()
 
-    existing_user = db.query(User).filter(
-        User.user_email == email
-    ).first()
+    existing_user = db.query(User).filter(User.email == email).first()
 
     if existing_user:
         raise HTTPException(
@@ -30,12 +30,10 @@ def register_user_controller(user_data: UserRegister, db: Session):
         )
 
     new_user = User(
-        user_fname=user_data.user_fname,
-        user_lname=user_data.user_lname,
-        user_email=email,
-        user_password=hash_password(user_data.user_password),
-        user_isActive=True,
-        user_isDeleted=False,
+        first_name=user_data.first_name.strip(),
+        last_name=user_data.last_name.strip(),
+        email=email,
+        password_hash=hash_password(user_data.password),
     )
 
     try:
@@ -51,112 +49,74 @@ def register_user_controller(user_data: UserRegister, db: Session):
 
     return new_user
 
+
 def login_user_controller(
     user_data: UserLogin,
     db: Session,
     response: Response
-):
-    email = str(user_data.user_email).lower()
+) -> LoginResponse:
+    email = str(user_data.email).lower()
 
     user = db.query(User).filter(
-        User.user_email == email,
-        User.user_isDeleted == False
+        User.email == email,
+        User.deleted_at.is_(None)
     ).first()
 
-    if not user or not verify_password(
-        user_data.user_password, user.user_password
-    ):
+    if not user or not verify_password(user_data.password, user.password_hash):
         raise HTTPException(
             status_code=401,
             detail="Invalid email or password."
         )
 
-    if not user.user_isActive:
+    if not user.is_active:
         raise HTTPException(
             status_code=403,
             detail="Your account is inactive."
         )
 
     token = generate_session_token()
-    expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
+    expires_at = datetime.now(timezone.utc) + timedelta(hours=settings.session_hours)
 
+    # One active session per user: logging in again replaces the previous token.
     session = db.query(UserSession).filter(
-        UserSession.user_id == user.user_id
+        UserSession.user_id == user.id
     ).first()
 
     if session:
-        session.session_token_hash = hash_session_token(token)
+        session.token_hash = hash_session_token(token)
         session.expires_at = expires_at
-        session.is_revoked = False
+        session.revoked_at = None
     else:
-        session = UserSession(
-            user_id=user.user_id,
-            session_token_hash=hash_session_token(token),
+        db.add(UserSession(
+            user_id=user.id,
+            token_hash=hash_session_token(token),
             expires_at=expires_at,
-            is_revoked=False,
-        )
-        db.add(session)
+        ))
 
     db.commit()
 
-    response.set_cookie(
-        key="session_token",
-        value=token,
-        httponly=True,
-        secure=False,
-        samesite="lax",
-        max_age=86400,
+    set_session_cookie(response, token)
+
+    return LoginResponse(
+        message="Login successful.",
+        user=UserResponse.model_validate(user),
     )
 
-    return {
-        "message": "Login successful.",
-        "user": user,
-    }
 
-def get_current_user_controller(session_token: str | None, db: Session):
-    if not session_token:
-        raise HTTPException(status_code=401, detail="Not logged in.")
+def logout_user_controller(
+    session_token: str | None,
+    db: Session,
+    response: Response
+) -> None:
+    """Revoke the session if there is one, and always clear the cookie."""
+    if session_token:
+        session = db.query(UserSession).filter(
+            UserSession.token_hash == hash_session_token(session_token),
+            UserSession.revoked_at.is_(None)
+        ).first()
 
-    token_hash = hash_session_token(session_token)
+        if session:
+            session.revoked_at = datetime.now(timezone.utc)
+            db.commit()
 
-    session = db.query(UserSession).filter(
-        UserSession.session_token_hash == token_hash,
-        UserSession.is_revoked == False,
-    ).first()
-
-    if not session:
-        raise HTTPException(status_code=401, detail="Invalid session.")
-
-    if session.expires_at <= datetime.now(timezone.utc):
-        session.is_revoked = True
-        db.commit()
-        raise HTTPException(status_code=401, detail="Session expired.")
-
-    user = db.query(User).filter(
-        User.user_id == session.user_id,
-        User.user_isDeleted == False,
-        User.user_isActive == True,
-    ).first()
-
-    if not user:
-        raise HTTPException(
-            status_code=401,
-            detail="User account is unavailable."
-        )
-
-    return user
-
-def logout_user_controller(session_token: str | None, db: Session):
-    if not session_token:
-        raise HTTPException(status_code=401, detail="Not logged in.")
-
-    token_hash = hash_session_token(session_token)
-
-    session = db.query(UserSession).filter(
-        UserSession.session_token_hash == token_hash,
-        UserSession.is_revoked == False
-    ).first()
-
-    if session:
-        session.is_revoked = True
-        db.commit()
+    clear_session_cookie(response)

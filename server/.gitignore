@@ -1,6 +1,11 @@
+# Secrets
 .env
 
-__pycache__
-__init__.py
-
+# Python
+__pycache__/
 *.py[cod]
+.pytest_cache/
+.venv/
+
+# Local databases created by tests
+*.db

@@ -4,7 +4,7 @@ from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 
 from app.database import Base
-from app.models import User, UserSession
+import app.models  # noqa: F401  (registers every table for autogenerate)
 from app.config import settings
 
 from alembic import context

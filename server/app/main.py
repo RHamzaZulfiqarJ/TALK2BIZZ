@@ -1,25 +1,26 @@
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.core.errors import register_error_handlers
 from app.routes.auth import router as auth_router
+from app.routes.health import router as health_router
 
 app = FastAPI(title=settings.app_name)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-app.include_router(
-    auth_router,
-    prefix="/api/auth",
-    tags=["Authentication"]
-)
+register_error_handlers(app)
+
+# One router per module, mounted under /api/<area> (docs/modules.md).
+app.include_router(health_router, prefix="/api/health", tags=["Health"])
+app.include_router(auth_router, prefix="/api/auth", tags=["Authentication"])
 
 
 @app.get("/")

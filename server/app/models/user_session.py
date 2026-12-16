@@ -1,51 +1,32 @@
-from sqlalchemy import (
-    Column,
-    Integer,
-    String,
-    Boolean,
-    DateTime,
-    ForeignKey,
-    func,
-)
+from sqlalchemy import Column, DateTime, ForeignKey, String, Uuid, func
+
 from app.database import Base
+from app.models.mixins import uuid_pk
+
 
 class UserSession(Base):
+    """One active login per user; logging in again replaces the token."""
+
     __tablename__ = "user_sessions"
 
-    session_id = Column(
-        Integer,
-        primary_key=True,
-        autoincrement=True
-    )
+    id = uuid_pk()
 
     user_id = Column(
-        Integer,
-        ForeignKey("users.user_id", ondelete="CASCADE"),
-        unique=True,
+        Uuid,
+        ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
-        index=True
+        unique=True,
     )
 
-    session_token_hash = Column(
-        String(64),
-        nullable=False,
-        unique=True
-    )
+    # SHA-256 hex of the cookie token; the token itself is never stored.
+    token_hash = Column(String(64), nullable=False, unique=True)
 
     created_at = Column(
         DateTime(timezone=True),
         nullable=False,
-        server_default=func.now()
+        server_default=func.now(),
     )
 
-    expires_at = Column(
-        DateTime(timezone=True),
-        nullable=False
-    )
+    expires_at = Column(DateTime(timezone=True), nullable=False)
 
-    is_revoked = Column(
-        Boolean,
-        nullable=False,
-        default=False,
-        server_default="false"
-    )
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
