@@ -1,101 +1,64 @@
-"use client";
+import { CalendarDays, ClipboardCheck, Languages, Search, ShieldCheck, Users } from "lucide-react";
 
-import {
-  Search,
-  BrainCircuit,
-  PhoneCall,
-  ShieldCheck,
-} from "lucide-react";
+import { Reveal } from "@/components/ui/reveal";
 
-const features = [
+const FEATURES = [
   {
-    number: "01",
     icon: Search,
-    title: "Business Discovery",
-    description:
-      "Find potential businesses based on industry, location, and your target criteria.",
+    title: "Business search",
+    text: "Search by business type and city. Duplicates are merged, so each business appears once.",
   },
   {
-    number: "02",
-    icon: BrainCircuit,
-    title: "Business Analysis",
-    description:
-      "Analyze public business information to identify potential needs and opportunities.",
+    icon: Users,
+    title: "Shared lead list",
+    text: "Every lead has a status, contacts and a full history of who changed what, and when.",
   },
   {
-    number: "03",
-    icon: PhoneCall,
-    title: "AI Voice Calling",
-    description:
-      "Conduct individually approved sales calls and record conversation outcomes.",
-  },
-  {
-    number: "04",
     icon: ShieldCheck,
-    title: "Human Supervision",
-    description:
-      "Stay in control with lead reviews, call approvals, notifications, and human takeover.",
+    title: "Approval before every call",
+    text: "An admin approves each call, with a limit on attempts and a date after which it expires.",
+  },
+  {
+    icon: Languages,
+    title: "Urdu and English calls",
+    text: "Calls use everyday Urdu with the English business words people already use. The caller is told it is an AI assistant.",
+  },
+  {
+    icon: ClipboardCheck,
+    title: "Notes you can trust",
+    text: "Each call keeps a transcript, an outcome and the requirements discussed. A person confirms them.",
+  },
+  {
+    icon: CalendarDays,
+    title: "Callbacks and meetings",
+    text: "Agreed callbacks and meetings go on a shared schedule, with checks against double booking.",
   },
 ];
 
 export default function Features() {
   return (
-    <section
-      id="features"
-      className="relative overflow-hidden bg-[#F1E6DC] px-6 py-20 text-[#443832] transition-colors duration-500 md:px-12 md:py-24"
-    >
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-10 flex flex-col justify-between gap-5 md:flex-row md:items-end">
-          <div>
-            <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-[#8B624B]">
-              02 — What We Do
-            </p>
-
-            <h2 className="text-4xl font-semibold leading-tight tracking-tight md:text-5xl">
-              Everything you need to
-              <span className="font-serif font-normal italic text-[#8B624B]">
-                {" "}connect.
-              </span>
-            </h2>
-          </div>
-
-          <p className="max-w-sm text-sm leading-6 text-[#79685D]">
-            From discovering potential customers to managing sales
-            conversations, TALK2BIZZ brings the process together.
+    <section id="features" className="scroll-mt-16 border-t bg-muted/30">
+      <div className="mx-auto max-w-6xl px-6 py-24">
+        <Reveal className="max-w-2xl">
+          <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Features</p>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Built for careful outreach.</h2>
+          <p className="mt-4 text-base leading-7 text-muted-foreground">
+            Everything a small team needs to reach businesses without losing track, and without calling anyone who did
+            not agree to it.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          {features.map((feature) => {
+        <div className="mt-14 grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((feature, index) => {
             const Icon = feature.icon;
-
             return (
-              <div
-                key={feature.number}
-                className="group flex items-start gap-4 rounded-xl border border-[#E8DCD1] bg-[#FAF8F5] p-5 shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#C18B68] hover:shadow-md md:p-6"
-              >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F1E6DC] transition-colors duration-300 group-hover:bg-[#E8DCD1]">
-                  <Icon
-                    className="h-5 w-5 text-[#8B624B]"
-                    strokeWidth={1.7}
-                  />
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="mb-1 flex items-center gap-2">
-                    <span className="text-[10px] font-semibold tracking-wider text-[#C18B68]">
-                      {feature.number}
-                    </span>
-                    <h3 className="text-base font-semibold tracking-tight text-[#443832]">
-                      {feature.title}
-                    </h3>
-                  </div>
-
-                  <p className="text-sm leading-6 text-[#79685D]">
-                    {feature.description}
-                  </p>
-                </div>
-              </div>
+              <Reveal key={feature.title} delay={(index % 3) * 80} className="group bg-card p-7 transition-colors hover:bg-background">
+                <span className="flex size-9 items-center justify-center rounded-md border bg-background text-foreground shadow-xs transition-transform duration-300 group-hover:-translate-y-0.5">
+                  <Icon className="size-4" aria-hidden />
+                </span>
+                <h3 className="mt-5 text-sm font-semibold">{feature.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{feature.text}</p>
+              </Reveal>
             );
           })}
         </div>

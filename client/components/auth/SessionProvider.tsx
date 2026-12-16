@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
+import { LogoMark } from "@/components/brand/logo";
 import { authApi, type User } from "@/lib/api";
 
 interface SessionContextValue {
@@ -42,7 +43,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   if (!user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FAF8F5] text-sm text-[#79685D]">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-sm text-muted-foreground">
+        <LogoMark className="size-8 animate-pulse" />
         Loading your workspace...
       </div>
     );

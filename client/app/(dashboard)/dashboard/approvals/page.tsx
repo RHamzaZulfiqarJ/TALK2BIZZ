@@ -1,22 +1,18 @@
-
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import {
-  ShieldCheck,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  Building2,
-  MapPin,
-  AlertTriangle,
-  ArrowRight,
-  UserCheck,
-  Info,
-} from "lucide-react";
+import { Check, Clock3, MapPin, X } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Card, SampleDataNote, StatCard } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Segmented } from "@/components/ui/segmented";
+import { EmptyState } from "@/components/ui/states";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { useToast } from "@/components/ui/toast";
 
 type ApprovalStatus = "Pending" | "Approved" | "Rejected";
+type Filter = "All" | ApprovalStatus;
 
 interface Approval {
   id: number;
@@ -29,359 +25,115 @@ interface Approval {
   status: ApprovalStatus;
 }
 
-const initialApprovals: Approval[] = [
-  {
-    id: 1,
-    business: "Green Valley Foods",
-    industry: "Food & Beverage",
-    location: "Lahore, Pakistan",
-    contact: "Business Owner",
-    reason: "Initial sales outreach",
-    requestedAt: "Today, 10:30 AM",
-    status: "Pending",
-  },
-  {
-    id: 2,
-    business: "Urban Spaces",
-    industry: "Real Estate",
-    location: "Islamabad, Pakistan",
-    contact: "Managing Director",
-    reason: "Discuss potential business collaboration",
-    requestedAt: "Today, 11:15 AM",
-    status: "Pending",
-  },
-  {
-    id: 3,
-    business: "TechNova Solutions",
-    industry: "Technology",
-    location: "Karachi, Pakistan",
-    contact: "Operations Manager",
-    reason: "Introduce business automation services",
-    requestedAt: "Yesterday, 3:45 PM",
-    status: "Approved",
-  },
+const SAMPLE_APPROVALS: Approval[] = [
+  { id: 1, business: "Green Valley Foods", industry: "Food & Beverage", location: "Lahore", contact: "Business owner", reason: "First introduction call", requestedAt: "Today, 10:30", status: "Pending" },
+  { id: 2, business: "Urban Spaces", industry: "Real Estate", location: "Islamabad", contact: "Managing director", reason: "Follow up on their interest in online bookings", requestedAt: "Today, 11:15", status: "Pending" },
+  { id: 3, business: "TechNova Solutions", industry: "Technology", location: "Karachi", contact: "Operations manager", reason: "Introduce office automation services", requestedAt: "Yesterday, 15:45", status: "Approved" },
 ];
 
+const STATUS_VALUE: Record<ApprovalStatus, string> = { Pending: "pending", Approved: "approved", Rejected: "rejected" };
+
 export default function ApprovalsPage() {
-  const [approvals, setApprovals] = useState(initialApprovals);
-  const [filter, setFilter] = useState("All");
+  const [approvals, setApprovals] = useState(SAMPLE_APPROVALS);
+  const [filter, setFilter] = useState<Filter>("All");
+  const [rejecting, setRejecting] = useState<Approval | null>(null);
+  const toast = useToast();
 
-  const updateApproval = (
-    id: number,
-    status: "Approved" | "Rejected"
-  ) => {
-    setApprovals((current) =>
-      current.map((item) =>
-        item.id === id ? { ...item, status } : item
-      )
-    );
-  };
+  const visible = approvals.filter((item) => filter === "All" || item.status === filter);
+  const count = (status: ApprovalStatus) => approvals.filter((item) => item.status === status).length;
 
-  const pendingCount = approvals.filter(
-    (item) => item.status === "Pending"
-  ).length;
+  function decide(id: number, status: ApprovalStatus) {
+    setApprovals((current) => current.map((item) => (item.id === id ? { ...item, status } : item)));
+  }
 
-  const approvedCount = approvals.filter(
-    (item) => item.status === "Approved"
-  ).length;
-
-  const rejectedCount = approvals.filter(
-    (item) => item.status === "Rejected"
-  ).length;
-
-  const visibleApprovals = approvals.filter(
-    (item) => filter === "All" || item.status === filter
-  );
-
-  const stats = [
-    {
-      label: "Pending Review",
-      value: pendingCount,
-      icon: Clock,
-      color: "text-[#A36C35]",
-      bg: "bg-[#F8EEDF]",
-    },
-    {
-      label: "Approved",
-      value: approvedCount,
-      icon: CheckCircle2,
-      color: "text-green-700",
-      bg: "bg-green-50",
-    },
-    {
-      label: "Rejected",
-      value: rejectedCount,
-      icon: XCircle,
-      color: "text-red-600",
-      bg: "bg-red-50",
-    },
-  ];
+  function approve(item: Approval) {
+    decide(item.id, "Approved");
+    toast.success("Call approved", `${item.business} is now in the calling queue.`);
+  }
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
+      <SampleDataNote module="M7 Call approvals" />
 
-      {/* Introduction */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h2 className="text-lg font-semibold text-[#443832]">
-            Approval Center
-          </h2>
-          <p className="mt-1 text-sm text-[#79685D]">
-            Review AI-proposed actions and decide what can proceed.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 rounded-xl border border-[#E8DCD1] bg-white px-4 py-2.5">
-          <ShieldCheck size={17} className="text-[#8B624B]" />
-          <span className="text-sm font-medium text-[#443832]">
-            Human supervision enabled
-          </span>
-        </div>
-      </div>
-
-      {/* Safety Banner */}
-      <div className="flex items-start gap-3 rounded-2xl border border-[#E8DCD1] bg-[#F1E6DC]/70 p-5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#8B624B]">
-          <ShieldCheck size={20} />
-        </div>
-        <div>
-          <h3 className="text-sm font-semibold text-[#443832]">
-            Your approval is required before every outbound call
-          </h3>
-          <p className="mt-1 text-xs leading-5 text-[#79685D]">
-            AI agents can identify potential businesses and prepare outreach
-            requests. No call should proceed until an administrator explicitly
-            approves that individual call.
-          </p>
-        </div>
-      </div>
-
-      {/* Statistics */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
-
-          return (
-            <div
-              key={stat.label}
-              className="rounded-2xl border border-[#E8DCD1] bg-white p-5 shadow-sm"
-            >
-              <div className="flex items-center justify-between">
-                <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${stat.bg} ${stat.color}`}>
-                  <Icon size={19} />
-                </div>
-                <span className="text-xs text-[#79685D]">
-                  Approval records
-                </span>
-              </div>
-              <p className="mt-5 text-2xl font-semibold text-[#443832]">
-                {stat.value}
-              </p>
-              <p className="mt-1 text-sm text-[#79685D]">
-                {stat.label}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Approval Requests */}
-      <section className="overflow-hidden rounded-2xl border border-[#E8DCD1] bg-white shadow-sm">
-
-        <div className="flex flex-col justify-between gap-4 border-b border-[#E8DCD1] p-5 sm:flex-row sm:items-center">
-          <div>
-            <h3 className="font-semibold text-[#443832]">
-              Call Authorization Requests
-            </h3>
-            <p className="mt-1 text-xs text-[#79685D]">
-              Review each request before authorizing an AI voice call.
-            </p>
-          </div>
-
-          <select
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            className="rounded-xl border border-[#E8DCD1] bg-[#FAF8F5] px-3 py-2.5 text-sm text-[#443832] outline-none focus:border-[#C18B68]"
-          >
-            <option value="All">All Requests</option>
-            <option value="Pending">Pending</option>
-            <option value="Approved">Approved</option>
-            <option value="Rejected">Rejected</option>
-          </select>
-        </div>
-
-        <div className="divide-y divide-[#F0E7DF]">
-          {visibleApprovals.map((item) => (
-            <div key={item.id} className="p-5 transition hover:bg-[#FAF8F5]">
-
-              <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-
-                {/* Business Details */}
-                <div className="flex gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F1E6DC] text-[#8B624B]">
-                    <Building2 size={20} />
-                  </div>
-
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="text-sm font-semibold text-[#443832]">
-                        {item.business}
-                      </h4>
-
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-                          item.status === "Pending"
-                            ? "bg-[#F8EEDF] text-[#A36C35]"
-                            : item.status === "Approved"
-                            ? "bg-green-50 text-green-700"
-                            : "bg-red-50 text-red-600"
-                        }`}
-                      >
-                        {item.status}
-                      </span>
-                    </div>
-
-                    <p className="mt-1 text-xs text-[#79685D]">
-                      {item.industry}
-                    </p>
-
-                    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#79685D]">
-                      <span className="flex items-center gap-1.5">
-                        <UserCheck size={13} />
-                        {item.contact}
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <MapPin size={13} />
-                        {item.location}
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <Clock size={13} />
-                        {item.requestedAt}
-                      </span>
-                    </div>
-
-                    <div className="mt-4 rounded-xl bg-[#F5EEE8] p-3">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#8B624B]">
-                        Proposed call purpose
-                      </p>
-                      <p className="mt-1 text-xs text-[#443832]">
-                        {item.reason}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="flex shrink-0 flex-wrap items-center gap-2 lg:justify-end">
-                  {item.status === "Pending" ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => updateApproval(item.id, "Rejected")}
-                        className="flex items-center gap-2 rounded-xl border border-[#E8DCD1] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#79685D] transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                      >
-                        <XCircle size={15} />
-                        Reject
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => updateApproval(item.id, "Approved")}
-                        className="flex items-center gap-2 rounded-xl bg-[#8B624B] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#744F3D]"
-                      >
-                        <CheckCircle2 size={15} />
-                        Approve Call
-                      </button>
-                    </>
-                  ) : (
-                    <span className="flex items-center gap-2 text-xs font-medium text-[#79685D]">
-                      <CheckCircle2 size={15} />
-                      Decision recorded locally
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-
-          {visibleApprovals.length === 0 && (
-            <div className="px-5 py-14 text-center">
-              <ShieldCheck
-                size={28}
-                className="mx-auto text-[#C18B68]"
-              />
-              <p className="mt-3 text-sm font-semibold text-[#443832]">
-                No approval requests found
-              </p>
-              <p className="mt-1 text-xs text-[#79685D]">
-                There are no requests matching this filter.
-              </p>
-            </div>
-          )}
-        </div>
-
-        <div className="border-t border-[#E8DCD1] px-5 py-3">
-          <p className="text-xs text-[#79685D]">
-            Showing {visibleApprovals.length} of {approvals.length} requests
-          </p>
-        </div>
+      <section className="grid gap-4 sm:grid-cols-3">
+        <StatCard label="Pending" value={count("Pending")} note="Waiting for a decision" />
+        <StatCard label="Approved" value={count("Approved")} note="Ready to call" />
+        <StatCard label="Rejected" value={count("Rejected")} note="Will not be called" />
       </section>
 
-      {/* Workflow Guidance */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <Segmented
+        label="Filter approvals"
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { value: "All", label: "All", count: approvals.length },
+          { value: "Pending", label: "Pending", count: count("Pending") },
+          { value: "Approved", label: "Approved", count: count("Approved") },
+          { value: "Rejected", label: "Rejected", count: count("Rejected") },
+        ]}
+      />
 
-        <div className="rounded-2xl border border-[#E8DCD1] bg-white p-5">
-          <div className="flex items-center gap-2">
-            <Info size={17} className="text-[#8B624B]" />
-            <h3 className="text-sm font-semibold text-[#443832]">
-              Approval workflow
-            </h3>
-          </div>
+      <Card>
+        {visible.length === 0 ? (
+          <EmptyState title="Nothing here" description="No approval requests match this filter." />
+        ) : (
+          <ul className="divide-y">
+            {visible.map((item) => (
+              <li
+                key={item.id}
+                className="flex flex-col gap-4 px-5 py-4 transition-colors hover:bg-muted/30 md:flex-row md:items-center"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium">{item.business}</p>
+                    <StatusBadge value={STATUS_VALUE[item.status]} label={item.status} />
+                  </div>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.reason}</p>
+                  <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                    <span>{item.industry}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="size-3" aria-hidden /> {item.location}
+                    </span>
+                    <span>{item.contact}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Clock3 className="size-3" aria-hidden /> {item.requestedAt}
+                    </span>
+                  </p>
+                </div>
 
-          <div className="mt-5 space-y-4">
-            {[
-              "AI identifies and analyzes potential businesses.",
-              "Administrator reviews the lead and proposed outreach.",
-              "Administrator approves or rejects the individual call.",
-              "Only approved calls can proceed to the calling workflow.",
-            ].map((step, index) => (
-              <div key={step} className="flex items-start gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F1E6DC] text-xs font-semibold text-[#8B624B]">
-                  {index + 1}
-                </span>
-                <p className="pt-1 text-xs leading-5 text-[#79685D]">
-                  {step}
-                </p>
-              </div>
+                {item.status === "Pending" ? (
+                  <div className="flex shrink-0 gap-2">
+                    <Button variant="outline" size="lg" onClick={() => setRejecting(item)}>
+                      <X /> Reject
+                    </Button>
+                    <Button size="lg" onClick={() => approve(item)}>
+                      <Check /> Approve
+                    </Button>
+                  </div>
+                ) : (
+                  <Button variant="ghost" size="lg" onClick={() => decide(item.id, "Pending")} className="shrink-0 text-muted-foreground">
+                    Undo
+                  </Button>
+                )}
+              </li>
             ))}
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-[#E8DCD1] bg-white p-5">
-          <div className="flex items-center gap-2">
-            <AlertTriangle size={17} className="text-[#A36C35]" />
-            <h3 className="text-sm font-semibold text-[#443832]">
-              Important safeguards
-            </h3>
-          </div>
-
-          <ul className="mt-5 space-y-3 text-xs leading-5 text-[#79685D]">
-            <li>• Lead selection does not automatically authorize a call.</li>
-            <li>• Do-not-call records must block outbound calling.</li>
-            <li>• Rejected requests must not enter the calling queue.</li>
-            <li>• Human takeover should remain available during calls.</li>
           </ul>
+        )}
+      </Card>
 
-          <Link
-            href="/dashboard/calling"
-            className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-[#8B624B] hover:text-[#C18B68]"
-          >
-            View calling workspace
-            <ArrowRight size={14} />
-          </Link>
-        </div>
-
-      </div>
+      <ConfirmDialog
+        open={rejecting !== null}
+        onOpenChange={(open) => !open && setRejecting(null)}
+        title={`Reject the call to ${rejecting?.business ?? "this business"}?`}
+        description="The business will not be called. You can request a new approval later."
+        confirmLabel="Reject call"
+        tone="danger"
+        onConfirm={() => {
+          if (!rejecting) return;
+          decide(rejecting.id, "Rejected");
+          toast.info("Call rejected", rejecting.business);
+        }}
+      />
     </div>
   );
 }

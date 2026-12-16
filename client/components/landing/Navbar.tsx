@@ -1,127 +1,95 @@
-
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  Menu,
-  X,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Menu, X } from "lucide-react";
 
-const navLinks = [
-  { label: "Home", href: "/" },
-  { label: "What We Do", href: "#features" },
-  { label: "How It Works", href: "#workflow" },
-  { label: "About", href: "#about" },
+import { Logo } from "@/components/brand/logo";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const NAV_LINKS = [
+  { label: "What it does", href: "#about" },
+  { label: "Features", href: "#features" },
+  { label: "How it works", href: "#workflow" },
 ];
 
 export default function Navbar() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-[#E8DCD1] bg-[#FAF8F5]/90 shadow-sm shadow-[#443832]/[0.02] backdrop-blur-xl">
-      <nav className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between px-6 md:px-12">
+    <header
+      className={cn(
+        "sticky top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300",
+        scrolled || open ? "border-b bg-background/80 backdrop-blur-md" : "border-b border-transparent",
+      )}
+    >
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-6">
+        <Logo />
 
-        {/* Logo */}
-        <Link
-          href="/"
-          className="flex items-center gap-2"
-          onClick={() => setIsMenuOpen(false)}
-        >
-          <span className="text-[23px] font-black tracking-[-1.5px] text-[#443832]">
-            TALK2BIZZ<span className="text-[#C18B68]">.</span>
-          </span>
-        </Link>
-
-        {/* Desktop Navigation */}
-        <div className="hidden items-center gap-10 md:flex">
-          {navLinks.map((link) => (
-            <Link
-              key={link.label}
-              href={link.href}
-              className="relative py-2 text-[13px] font-medium tracking-wide text-[#79685D] transition-colors duration-300 hover:text-[#8B624B]"
-            >
+        <nav aria-label="Main" className="hidden items-center gap-6 md:flex">
+          {NAV_LINKS.map((link) => (
+            <a key={link.href} href={link.href} className="text-sm text-muted-foreground transition-colors hover:text-foreground">
               {link.label}
-            </Link>
+            </a>
           ))}
-        </div>
+        </nav>
 
-        {/* Desktop Actions */}
-        <div className="hidden items-center gap-3 sm:flex">
-          <Link href="/login">
-            <Button
-              variant="ghost"
-              className="rounded-full px-5 font-medium text-[#443832] transition-colors hover:bg-[#F1E6DC] hover:text-[#8B624B]"
-            >
-              Log in
-            </Button>
+        <div className="ml-auto hidden items-center gap-2 md:flex">
+          <Link href="/login" className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "px-3")}>
+            Sign in
           </Link>
-
-          <Link href="/register">
-            <Button className="rounded-full bg-[#8B624B] px-6 font-semibold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#C18B68] hover:shadow-md">
-              Get Started
-              <ArrowUpRight className="ml-2 h-4 w-4" />
-            </Button>
+          <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "px-3")}>
+            Get started
           </Link>
         </div>
 
-        {/* Mobile Menu Button */}
         <button
           type="button"
-          aria-label={isMenuOpen ? "Close navigation" : "Open navigation"}
-          aria-expanded={isMenuOpen}
-          aria-controls="mobile-navigation"
-          onClick={() => setIsMenuOpen(!isMenuOpen)}
-          className="rounded-full p-2 text-[#443832] transition-colors hover:bg-[#F1E6DC] md:hidden"
+          aria-label={open ? "Close menu" : "Open menu"}
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          className="ml-auto flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:hidden"
         >
-          {isMenuOpen ? (
-            <X className="h-6 w-6" />
-          ) : (
-            <Menu className="h-6 w-6" />
-          )}
+          {open ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
-      </nav>
+      </div>
 
-      {/* Mobile Navigation */}
       <div
-        id="mobile-navigation"
-        className={`overflow-hidden border-t border-[#E8DCD1] bg-[#FAF8F5] transition-all duration-300 md:hidden ${
-          isMenuOpen
-            ? "max-h-[400px] opacity-100"
-            : "max-h-0 border-transparent opacity-0"
-        }`}
+        className={cn(
+          "grid overflow-hidden transition-[grid-template-rows] duration-300 ease-out md:hidden",
+          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+        )}
       >
-        <div className="flex flex-col px-6 py-5">
-          {navLinks.map((link) => (
-            <Link
-              key={link.label}
-              href={link.href}
-              onClick={() => setIsMenuOpen(false)}
-              className="border-b border-[#E8DCD1] py-4 text-sm font-medium text-[#79685D] transition-colors hover:text-[#8B624B]"
-            >
-              {link.label}
-            </Link>
-          ))}
-
-          <div className="mt-5 flex flex-col gap-3">
-            <Link href="/login" onClick={() => setIsMenuOpen(false)}>
-              <Button
-                variant="outline"
-                className="w-full rounded-full border-[#8B624B]/30 text-[#443832]"
+        <div className="min-h-0">
+          <nav aria-label="Mobile" className="flex flex-col gap-1 px-6 pb-6 pt-2">
+            {NAV_LINKS.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={() => setOpen(false)}
+                className="rounded-md px-2 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
-                Log in
-              </Button>
-            </Link>
-
-            <Link href="/register" onClick={() => setIsMenuOpen(false)}>
-              <Button className="w-full rounded-full bg-[#8B624B] text-white hover:bg-[#C18B68]">
-                Get Started
-                <ArrowUpRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
-          </div>
+                {link.label}
+              </a>
+            ))}
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Link href="/login" className={buttonVariants({ variant: "outline", size: "lg" })}>
+                Sign in
+              </Link>
+              <Link href="/register" className={buttonVariants({ size: "lg" })}>
+                Get started
+              </Link>
+            </div>
+          </nav>
         </div>
       </div>
     </header>

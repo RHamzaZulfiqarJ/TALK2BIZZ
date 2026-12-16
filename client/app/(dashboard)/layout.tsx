@@ -1,84 +1,75 @@
 "use client";
 
-import { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { Dialog } from "@base-ui/react/dialog";
+import { Menu } from "@base-ui/react/menu";
 import {
-  Bell,
-  LogOut,
-  LayoutDashboard,
-  Search,
-  Users,
-  ShieldCheck,
-  Phone,
-  ClipboardList,
   CalendarDays,
+  ClipboardList,
+  LayoutGrid,
+  LogOut,
+  Menu as MenuIcon,
+  PhoneCall,
+  Search,
   Settings,
+  ShieldCheck,
+  Users,
+  X,
+  type LucideIcon,
 } from "lucide-react";
 
+import { LogoMark } from "@/components/brand/logo";
 import { SessionProvider, useSession } from "@/components/auth/SessionProvider";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { cn } from "@/lib/utils";
 
-interface DashboardLayoutProps {
-  children: ReactNode;
+interface NavItem {
+  name: string;
+  href: string;
+  icon: LucideIcon;
+  description: string;
 }
 
-const navigation = [
-  { name: "Overview", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Discover", href: "/dashboard/discover", icon: Search },
-  { name: "Leads", href: "/dashboard/leads", icon: Users },
-  { name: "Approvals", href: "/dashboard/approvals", icon: ShieldCheck },
-  { name: "Calling", href: "/dashboard/calling", icon: Phone },
-  { name: "Calls", href: "/dashboard/calls", icon: ClipboardList },
-  { name: "Schedule", href: "/dashboard/schedule", icon: CalendarDays },
-  { name: "Settings", href: "/dashboard/settings", icon: Settings },
+const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+  {
+    label: "Workspace",
+    items: [
+      { name: "Overview", href: "/dashboard", icon: LayoutGrid, description: "Where every lead and call stands today." },
+    ],
+  },
+  {
+    label: "Pipeline",
+    items: [
+      { name: "Discover", href: "/dashboard/discover", icon: Search, description: "Search for businesses by type and area." },
+      { name: "Leads", href: "/dashboard/leads", icon: Users, description: "Review, shortlist and manage businesses." },
+      { name: "Approvals", href: "/dashboard/approvals", icon: ShieldCheck, description: "Approve or reject calls before they are made." },
+    ],
+  },
+  {
+    label: "Calls",
+    items: [
+      { name: "Calling", href: "/dashboard/calling", icon: PhoneCall, description: "Run approved calls and take over when needed." },
+      { name: "Call records", href: "/dashboard/calls", icon: ClipboardList, description: "Outcomes, summaries and transcripts of past calls." },
+    ],
+  },
+  {
+    label: "Manage",
+    items: [
+      { name: "Schedule", href: "/dashboard/schedule", icon: CalendarDays, description: "Callbacks, follow-up tasks and meetings." },
+      { name: "Settings", href: "/dashboard/settings", icon: Settings, description: "Users, agent settings and system status." },
+    ],
+  },
 ];
 
-const pageDetails: Record<string, { title: string; description: string }> = {
-  "/dashboard": {
-    title: "Business Overview",
-    description:
-      "Your business operations, AI activity and performance at a glance.",
-  },
-  "/dashboard/discover": {
-    title: "Business Discovery",
-    description:
-      "Discover and explore potential business opportunities.",
-  },
-  "/dashboard/leads": {
-    title: "Leads & CRM",
-    description:
-      "Review, organize and manage your business leads.",
-  },
-  "/dashboard/approvals": {
-    title: "Human Approvals",
-    description:
-      "Review and authorize actions before AI agents proceed.",
-  },
-  "/dashboard/calling": {
-    title: "AI Calling",
-    description:
-      "Manage your approved AI calling operations.",
-  },
-  "/dashboard/calls": {
-    title: "Call Records",
-    description:
-      "Monitor call activity, outcomes and summaries.",
-  },
-  "/dashboard/schedule": {
-    title: "Schedule",
-    description:
-      "Callbacks, follow-up tasks and meetings with businesses.",
-  },
-  "/dashboard/settings": {
-    title: "Settings",
-    description:
-      "Users, agent configurations and compliance.",
-  },
-};
+const ALL_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
 
-export default function DashboardLayout({
-  children,
-}: DashboardLayoutProps) {
+function isActive(pathname: string, href: string) {
+  return pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
+}
+
+export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <SessionProvider>
       <DashboardShell>{children}</DashboardShell>
@@ -86,157 +77,184 @@ export default function DashboardLayout({
   );
 }
 
-function DashboardShell({ children }: DashboardLayoutProps) {
+function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { user, signOut } = useSession();
-
-  const currentPage = pageDetails[pathname] || {
-    title: "Admin Workspace",
-    description: "Manage your TALK2BIZZ business operations.",
-  };
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const current = ALL_ITEMS.find((item) => isActive(pathname, item.href));
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#443832]">
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-40 h-14 border-b bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
+        <div className="flex h-full items-center gap-3 px-4 md:px-6">
+          <button
+            type="button"
+            aria-label="Open navigation"
+            onClick={() => setMobileOpen(true)}
+            className="-ml-1 flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:hidden"
+          >
+            <MenuIcon className="size-4" />
+          </button>
 
-      {/* Top Brand Header */}
-      <header className="sticky top-0 z-50 border-b border-[#E8DCD1] bg-[#FAF8F5]/95 backdrop-blur-xl">
-        <div className="flex h-[76px] items-center justify-between px-5 md:px-8 lg:px-10">
-
-          {/* Brand */}
-          <Link href="/dashboard" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#8B624B] text-white">
-              <span className="text-lg font-bold">T</span>
-            </div>
-
-            <div>
-              <h2 className="text-lg font-bold tracking-tight text-[#443832]">
-                TALK2BIZZ
-              </h2>
-              <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#79685D]">
-                Business Workspace
-              </p>
-            </div>
+          <Link href="/dashboard" aria-label="TALK2BIZZ overview" className="flex items-center gap-2">
+            <LogoMark />
           </Link>
+          <span className="text-muted-foreground/50" aria-hidden>
+            /
+          </span>
+          <span className="text-sm font-medium">Workspace</span>
+          {current && (
+            <>
+              <span className="hidden text-muted-foreground/50 sm:inline" aria-hidden>
+                /
+              </span>
+              <span className="hidden text-sm text-muted-foreground sm:inline">{current.name}</span>
+            </>
+          )}
 
-          {/* Header Actions */}
-          <div className="flex items-center gap-3 md:gap-5">
-
-            {/* Notifications */}
-            <button
-              type="button"
-              aria-label="Notifications"
-              className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#E8DCD1] bg-white text-[#8B624B] transition hover:border-[#C18B68] hover:bg-[#F1E6DC]"
-            >
-              <Bell size={18} />
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full border-2 border-white bg-[#C18B68]" />
-            </button>
-
-            {/* Signed-in User */}
-            <div className="flex items-center gap-2 rounded-xl border border-[#E8DCD1] bg-white py-1.5 pl-1.5 pr-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F1E6DC] text-sm font-semibold text-[#8B624B]">
-                {user.first_name.charAt(0).toUpperCase()}
-              </div>
-
-              <div className="hidden text-left sm:block">
-                <p className="text-xs font-semibold text-[#443832]">
-                  {user.first_name} {user.last_name}
-                </p>
-                <p className="text-[10px] text-[#79685D]">
-                  {user.email}
-                </p>
-              </div>
-            </div>
-
-            {/* Sign Out */}
-            <button
-              type="button"
-              onClick={signOut}
-              aria-label="Sign out"
-              title="Sign out"
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E8DCD1] bg-white text-[#8B624B] transition hover:border-[#C18B68] hover:bg-[#F1E6DC]"
-            >
-              <LogOut size={18} />
-            </button>
-
+          <div className="ml-auto">
+            <UserMenu />
           </div>
         </div>
       </header>
 
-      {/* Dashboard Layout */}
-      <div className="flex min-h-[calc(100vh-76px)]">
-
-        {/* Vertical Sidebar */}
-        <aside className="sticky top-[76px] hidden h-[calc(100vh-76px)] w-[250px] shrink-0 border-r border-[#E8DCD1] bg-[#FAF8F5] px-4 py-7 md:block">
-
-          <div className="mb-5 px-3">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#A18B7C]">
-              Workspace
-            </p>
-          </div>
-
-          <nav className="flex flex-col gap-1.5">
-            {navigation.map((item) => {
-              const Icon = item.icon;
-
-              const isActive =
-                pathname === item.href ||
-                (item.href !== "/dashboard" &&
-                  pathname.startsWith(`${item.href}/`));
-
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`group flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200 ${
-                    isActive
-                      ? "bg-[#8B624B] text-white shadow-sm"
-                      : "text-[#79685D] hover:bg-[#F1E6DC] hover:text-[#443832]"
-                  }`}
-                >
-                  <Icon
-                    size={18}
-                    className={
-                      isActive
-                        ? "text-white"
-                        : "text-[#8B624B] group-hover:text-[#443832]"
-                    }
-                  />
-                  {item.name}
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* Sidebar Footer */}
-          <div className="absolute bottom-6 left-4 right-4 rounded-xl border border-[#E8DCD1] bg-[#F5EEE8] p-4">
-            <p className="text-xs font-semibold text-[#443832]">
-              Human-Supervised AI
-            </p>
-            <p className="mt-1 text-[11px] leading-5 text-[#79685D]">
-              Review and approve important AI actions before execution.
-            </p>
+      <div className="flex">
+        {/* The column stretches to the page height; the nav inside stays in view. */}
+        <aside className="hidden w-60 shrink-0 border-r bg-sidebar md:block">
+          <div className="sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto px-3 py-5">
+            <SidebarNav pathname={pathname} />
           </div>
         </aside>
 
-        {/* Main Workspace */}
-        <main className="min-w-0 flex-1 px-5 py-7 md:px-8 md:py-9 lg:px-10">
-
-          {/* Page Heading */}
-          <div className="mb-8">
-            <h1 className="text-2xl font-semibold tracking-tight text-[#443832] md:text-3xl">
-              {currentPage.title}
-            </h1>
-
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#79685D]">
-              {currentPage.description}
-            </p>
+        <main className="min-w-0 flex-1">
+          <div className="mx-auto w-full max-w-6xl px-4 py-8 md:px-8 md:py-10">
+            {current && (
+              <div key={current.href} className="mb-8 animate-fade-up">
+                <h1 className="text-2xl font-semibold tracking-tight">{current.name}</h1>
+                <p className="mt-1.5 text-sm text-muted-foreground">{current.description}</p>
+              </div>
+            )}
+            {children}
           </div>
-
-          {/* Individual Page Content */}
-          {children}
-
         </main>
       </div>
+
+      <MobileNav open={mobileOpen} onOpenChange={setMobileOpen} pathname={pathname} />
     </div>
+  );
+}
+
+function SidebarNav({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+  return (
+    <nav className="flex flex-col gap-6" aria-label="Main">
+      {NAV_GROUPS.map((group) => (
+        <div key={group.label}>
+          <p className="mb-1.5 px-2 text-xs font-medium text-muted-foreground">{group.label}</p>
+          <ul className="flex flex-col gap-0.5">
+            {group.items.map((item) => {
+              const active = isActive(pathname, item.href);
+              const Icon = item.icon;
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex h-8 items-center gap-2.5 rounded-md px-2 text-sm transition-colors",
+                      active
+                        ? "bg-sidebar-accent font-medium text-foreground"
+                        : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
+                    )}
+                  >
+                    <Icon className="size-4" aria-hidden />
+                    {item.name}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function MobileNav({
+  open,
+  onOpenChange,
+  pathname,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  pathname: string;
+}) {
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0 md:hidden" />
+        <Dialog.Popup className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r bg-background px-3 py-4 shadow-xl transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:-translate-x-full data-starting-style:-translate-x-full md:hidden">
+          <div className="mb-6 flex items-center justify-between px-2">
+            <Dialog.Title className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
+              <LogoMark />
+              TALK2BIZZ
+            </Dialog.Title>
+            <Dialog.Close
+              aria-label="Close navigation"
+              className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-4" />
+            </Dialog.Close>
+          </div>
+          <SidebarNav pathname={pathname} onNavigate={() => onOpenChange(false)} />
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+const menuItemClass =
+  "flex h-8 cursor-default select-none items-center gap-2 rounded-md px-2 text-sm outline-none data-highlighted:bg-muted";
+
+function UserMenu() {
+  const { user, signOut } = useSession();
+  const router = useRouter();
+  const initials = `${user.first_name.charAt(0)}${user.last_name.charAt(0)}`.toUpperCase();
+
+  return (
+    <Menu.Root>
+      <Menu.Trigger
+        aria-label="Account menu"
+        className="flex size-8 items-center justify-center rounded-full border bg-muted text-xs font-medium text-foreground transition-shadow hover:ring-3 hover:ring-ring/20 data-popup-open:ring-3 data-popup-open:ring-ring/30"
+      >
+        {initials}
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner className="z-50 outline-none" sideOffset={8} align="end">
+          <Menu.Popup className="w-64 origin-[var(--transform-origin)] rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg outline-none transition-[scale,opacity] duration-150 ease-out data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
+            <div className="px-2 py-2">
+              <p className="truncate text-sm font-medium">
+                {user.first_name} {user.last_name}
+              </p>
+              <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+              <p className="mt-1 font-mono text-[11px] uppercase tracking-wide text-muted-foreground">{user.role}</p>
+            </div>
+            <Menu.Separator className="-mx-1 my-1 h-px bg-border" />
+            <div className="flex items-center justify-between px-2 py-1.5 text-sm">
+              <span className="text-muted-foreground">Theme</span>
+              <ThemeToggle />
+            </div>
+            <Menu.Separator className="-mx-1 my-1 h-px bg-border" />
+            <Menu.Item className={menuItemClass} onClick={() => router.push("/dashboard/settings")}>
+              <Settings className="size-4 text-muted-foreground" aria-hidden />
+              Settings
+            </Menu.Item>
+            <Menu.Item className={menuItemClass} onClick={signOut}>
+              <LogOut className="size-4 text-muted-foreground" aria-hidden />
+              Sign out
+            </Menu.Item>
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
   );
 }

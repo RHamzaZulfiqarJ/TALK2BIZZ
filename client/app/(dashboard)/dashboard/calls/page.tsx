@@ -1,23 +1,18 @@
-
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Search,
-  Phone,
-  PhoneIncoming,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  CalendarDays,
-  FileText,
-  Building2,
-  Filter,
-  ArrowUpRight,
-  Headset,
-} from "lucide-react";
+import { Dialog } from "@base-ui/react/dialog";
+import { Search, X } from "lucide-react";
 
-type CallOutcome = "Successful" | "No Answer" | "Failed";
+import { SampleDataNote, StatCard } from "@/components/ui/card";
+import { DataTable, type Column } from "@/components/ui/data-table";
+import { Input } from "@/components/ui/form-field";
+import { Segmented } from "@/components/ui/segmented";
+import { StatusBadge } from "@/components/ui/status-badge";
+import type { Page } from "@/lib/api";
+
+type CallOutcome = "Successful" | "No answer" | "Failed";
+type Filter = "All" | CallOutcome;
 
 interface CallRecord {
   id: number;
@@ -31,444 +26,141 @@ interface CallRecord {
   handledBy: string;
 }
 
-const callRecords: CallRecord[] = [
-  {
-    id: 1,
-    business: "TechNova Solutions",
-    contact: "Operations Manager",
-    date: "Nov 11, 2026",
-    time: "10:30 AM",
-    duration: "04:32",
-    outcome: "Successful",
-    summary: "Initial introduction and discussion of business automation services.",
-    handledBy: "AI Voice Agent",
-  },
-  {
-    id: 2,
-    business: "Urban Spaces",
-    contact: "Managing Director",
-    date: "Nov 10, 2026",
-    time: "02:15 PM",
-    duration: "00:00",
-    outcome: "No Answer",
-    summary: "The call was not answered. A follow-up can be considered by the administrator.",
-    handledBy: "AI Voice Agent",
-  },
-  {
-    id: 3,
-    business: "Green Valley Foods",
-    contact: "Business Owner",
-    date: "Nov 10, 2026",
-    time: "11:45 AM",
-    duration: "03:18",
-    outcome: "Successful",
-    summary: "Business introduction completed and potential interest discussed.",
-    handledBy: "AI Voice Agent",
-  },
-  {
-    id: 4,
-    business: "Prime Care Clinic",
-    contact: "Clinic Manager",
-    date: "Nov 09, 2026",
-    time: "09:20 AM",
-    duration: "00:00",
-    outcome: "Failed",
-    summary: "The call could not be completed.",
-    handledBy: "AI Voice Agent",
-  },
+const SAMPLE_CALLS: CallRecord[] = [
+  { id: 1, business: "TechNova Solutions", contact: "Operations manager", date: "Nov 11, 2026", time: "10:30", duration: "04:32", outcome: "Successful", summary: "Introduced office automation services. The manager asked for a short proposal and a callback next week.", handledBy: "Agent" },
+  { id: 2, business: "Urban Spaces", contact: "Managing director", date: "Nov 10, 2026", time: "14:15", duration: "00:00", outcome: "No answer", summary: "The call was not answered. An admin can approve another attempt.", handledBy: "Agent" },
+  { id: 3, business: "Green Valley Foods", contact: "Business owner", date: "Nov 10, 2026", time: "11:45", duration: "03:18", outcome: "Successful", summary: "Introduction completed. The owner is interested in online orders and asked for prices.", handledBy: "Agent, then operator" },
+  { id: 4, business: "Prime Care Clinic", contact: "Clinic manager", date: "Nov 09, 2026", time: "09:20", duration: "00:00", outcome: "Failed", summary: "The call could not be connected.", handledBy: "Agent" },
 ];
 
-const outcomeStyles: Record<CallOutcome, string> = {
-  Successful: "bg-green-50 text-green-700",
-  "No Answer": "bg-[#F8EEDF] text-[#A36C35]",
-  Failed: "bg-red-50 text-red-600",
-};
+const OUTCOME_VALUE: Record<CallOutcome, string> = { Successful: "completed", "No answer": "no_answer", Failed: "failed" };
+const OUTCOMES: CallOutcome[] = ["Successful", "No answer", "Failed"];
 
 export default function CallsPage() {
   const [search, setSearch] = useState("");
-  const [outcomeFilter, setOutcomeFilter] = useState("All");
-  const [selectedCall, setSelectedCall] = useState<CallRecord | null>(null);
+  const [filter, setFilter] = useState<Filter>("All");
+  const [selected, setSelected] = useState<CallRecord | null>(null);
 
-  const filteredCalls = useMemo(() => {
-    return callRecords.filter((call) => {
-      const matchesSearch =
-        call.business.toLowerCase().includes(search.toLowerCase()) ||
-        call.contact.toLowerCase().includes(search.toLowerCase());
+  const visible = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return SAMPLE_CALLS.filter(
+      (call) =>
+        (filter === "All" || call.outcome === filter) &&
+        (!query || [call.business, call.contact].some((value) => value.toLowerCase().includes(query))),
+    );
+  }, [search, filter]);
 
-      const matchesOutcome =
-        outcomeFilter === "All" || call.outcome === outcomeFilter;
+  const page: Page<CallRecord> = { items: visible, total: visible.length, page: 1, page_size: Math.max(visible.length, 1) };
+  const count = (outcome: CallOutcome) => SAMPLE_CALLS.filter((call) => call.outcome === outcome).length;
 
-      return matchesSearch && matchesOutcome;
-    });
-  }, [search, outcomeFilter]);
-
-  const successfulCalls = callRecords.filter(
-    (call) => call.outcome === "Successful"
-  ).length;
-
-  const unansweredCalls = callRecords.filter(
-    (call) => call.outcome === "No Answer"
-  ).length;
-
-  const failedCalls = callRecords.filter(
-    (call) => call.outcome === "Failed"
-  ).length;
-
-  const stats = [
+  const columns: Column<CallRecord>[] = [
     {
-      label: "Total Calls",
-      value: callRecords.length,
-      icon: Phone,
-      detail: "Recorded call sessions",
+      key: "business",
+      header: "Business",
+      cell: (call) => (
+        <div>
+          <p className="font-medium">{call.business}</p>
+          <p className="text-xs text-muted-foreground">{call.contact}</p>
+        </div>
+      ),
     },
     {
-      label: "Successful",
-      value: successfulCalls,
-      icon: CheckCircle2,
-      detail: "Completed successfully",
+      key: "when",
+      header: "When",
+      cell: (call) => (
+        <span className="text-muted-foreground">
+          {call.date} <span className="font-mono text-xs">{call.time}</span>
+        </span>
+      ),
     },
-    {
-      label: "No Answer",
-      value: unansweredCalls,
-      icon: PhoneIncoming,
-      detail: "Not answered",
-    },
-    {
-      label: "Failed",
-      value: failedCalls,
-      icon: XCircle,
-      detail: "Unsuccessful attempts",
-    },
+    { key: "duration", header: "Duration", cell: (call) => <span className="font-mono text-xs tabular-nums">{call.duration}</span> },
+    { key: "handled", header: "Handled by", cell: (call) => <span className="text-muted-foreground">{call.handledBy}</span> },
+    { key: "outcome", header: "Outcome", cell: (call) => <StatusBadge value={OUTCOME_VALUE[call.outcome]} label={call.outcome} /> },
   ];
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
+      <SampleDataNote module="M9 Call records" />
 
-      {/* Page Introduction */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h2 className="text-lg font-semibold text-[#443832]">
-            Call History & Records
-          </h2>
-          <p className="mt-1 text-sm text-[#79685D]">
-            Review call activity, outcomes, summaries and interaction records.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 rounded-xl border border-[#E8DCD1] bg-white px-4 py-2.5">
-          <FileText size={16} className="text-[#8B624B]" />
-          <span className="text-xs font-medium text-[#79685D]">
-            Call records overview
-          </span>
-        </div>
-      </div>
-
-      {/* Statistics */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
-
-          return (
-            <div
-              key={stat.label}
-              className="rounded-2xl border border-[#E8DCD1] bg-white p-5 shadow-sm"
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F1E6DC] text-[#8B624B]">
-                <Icon size={19} />
-              </div>
-
-              <p className="mt-5 text-2xl font-semibold text-[#443832]">
-                {stat.value}
-              </p>
-
-              <p className="mt-1 text-sm font-medium text-[#443832]">
-                {stat.label}
-              </p>
-
-              <p className="mt-1 text-xs text-[#79685D]">
-                {stat.detail}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Call Records */}
-      <section className="overflow-hidden rounded-2xl border border-[#E8DCD1] bg-white shadow-sm">
-
-        {/* Table Header */}
-        <div className="flex flex-col justify-between gap-4 border-b border-[#E8DCD1] p-5 lg:flex-row lg:items-center">
-          <div>
-            <h3 className="font-semibold text-[#443832]">
-              All Call Records
-            </h3>
-            <p className="mt-1 text-xs text-[#79685D]">
-              Browse and inspect individual call sessions.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <div className="relative">
-              <Search
-                size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#A18D80]"
-              />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search business..."
-                className="w-full rounded-xl border border-[#E8DCD1] bg-[#FAF8F5] py-2.5 pl-9 pr-3 text-sm text-[#443832] outline-none placeholder:text-[#A18D80] focus:border-[#C18B68] sm:w-52"
-              />
-            </div>
-
-            <div className="relative">
-              <Filter
-                size={15}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8B624B]"
-              />
-              <select
-                value={outcomeFilter}
-                onChange={(e) => setOutcomeFilter(e.target.value)}
-                className="w-full appearance-none rounded-xl border border-[#E8DCD1] bg-[#FAF8F5] py-2.5 pl-9 pr-8 text-sm text-[#443832] outline-none focus:border-[#C18B68] sm:w-44"
-              >
-                <option value="All">All Outcomes</option>
-                <option value="Successful">Successful</option>
-                <option value="No Answer">No Answer</option>
-                <option value="Failed">Failed</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between px-5 py-3">
-          <p className="text-xs text-[#79685D]">
-            Showing{" "}
-            <span className="font-semibold text-[#443832]">
-              {filteredCalls.length}
-            </span>{" "}
-            of{" "}
-            <span className="font-semibold text-[#443832]">
-              {callRecords.length}
-            </span>{" "}
-            records
-          </p>
-
-          <span className="flex items-center gap-1.5 text-xs text-[#79685D]">
-            <CalendarDays size={13} />
-            Recent activity
-          </span>
-        </div>
-
-        {/* Responsive Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left">
-            <thead className="bg-[#F5EEE8]">
-              <tr className="text-[11px] font-semibold uppercase tracking-wider text-[#79685D]">
-                <th className="px-5 py-4">Business</th>
-                <th className="px-5 py-4">Date & Time</th>
-                <th className="px-5 py-4">Duration</th>
-                <th className="px-5 py-4">Handled By</th>
-                <th className="px-5 py-4">Outcome</th>
-                <th className="px-5 py-4 text-right">Details</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-[#F0E7DF]">
-              {filteredCalls.map((call) => (
-                <tr
-                  key={call.id}
-                  className="transition hover:bg-[#FAF8F5]"
-                >
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F1E6DC] text-[#8B624B]">
-                        <Building2 size={18} />
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-[#443832]">
-                          {call.business}
-                        </p>
-                        <p className="mt-1 text-xs text-[#79685D]">
-                          {call.contact}
-                        </p>
-                      </div>
-                    </div>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <p className="text-sm text-[#443832]">{call.date}</p>
-                    <p className="mt-1 text-xs text-[#79685D]">
-                      {call.time}
-                    </p>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <span className="flex items-center gap-1.5 text-sm text-[#79685D]">
-                      <Clock size={14} />
-                      {call.duration}
-                    </span>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <span className="flex items-center gap-1.5 text-xs text-[#79685D]">
-                      <Headset size={14} />
-                      {call.handledBy}
-                    </span>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <span
-                      className={`rounded-full px-3 py-1.5 text-[10px] font-semibold ${outcomeStyles[call.outcome]}`}
-                    >
-                      {call.outcome}
-                    </span>
-                  </td>
-
-                  <td className="px-5 py-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCall(call)}
-                      className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-[#8B624B] transition hover:bg-[#F1E6DC]"
-                    >
-                      View
-                      <ArrowUpRight size={13} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-
-              {filteredCalls.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-5 py-14 text-center">
-                    <Search
-                      size={25}
-                      className="mx-auto text-[#C18B68]"
-                    />
-                    <p className="mt-3 text-sm font-semibold text-[#443832]">
-                      No call records found
-                    </p>
-                    <p className="mt-1 text-xs text-[#79685D]">
-                      Try another search term or outcome filter.
-                    </p>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="border-t border-[#E8DCD1] px-5 py-4">
-          <p className="text-xs text-[#79685D]">
-            These are sample records for the frontend prototype.
-          </p>
-        </div>
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="All calls" value={SAMPLE_CALLS.length} />
+        {OUTCOMES.map((outcome) => (
+          <StatCard key={outcome} label={outcome} value={count(outcome)} />
+        ))}
       </section>
 
-      {/* Call Details Modal */}
-      {selectedCall && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#443832]/40 p-4 backdrop-blur-sm"
-          onClick={() => setSelectedCall(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="call-details-title"
-            className="w-full max-w-lg rounded-2xl border border-[#E8DCD1] bg-white p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wider text-[#8B624B]">
-                  Call details
-                </p>
-                <h3
-                  id="call-details-title"
-                  className="mt-2 text-lg font-semibold text-[#443832]"
-                >
-                  {selectedCall.business}
-                </h3>
-                <p className="mt-1 text-xs text-[#79685D]">
-                  {selectedCall.contact}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedCall(null)}
-                aria-label="Close call details"
-                className="rounded-lg px-3 py-2 text-sm text-[#79685D] hover:bg-[#F1E6DC]"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-[#F5EEE8] p-3">
-                <p className="text-xs text-[#79685D]">Date</p>
-                <p className="mt-1 text-sm font-medium text-[#443832]">
-                  {selectedCall.date}
-                </p>
-              </div>
-
-              <div className="rounded-xl bg-[#F5EEE8] p-3">
-                <p className="text-xs text-[#79685D]">Duration</p>
-                <p className="mt-1 text-sm font-medium text-[#443832]">
-                  {selectedCall.duration}
-                </p>
-              </div>
-
-              <div className="rounded-xl bg-[#F5EEE8] p-3">
-                <p className="text-xs text-[#79685D]">Outcome</p>
-                <p className="mt-1 text-sm font-medium text-[#443832]">
-                  {selectedCall.outcome}
-                </p>
-              </div>
-
-              <div className="rounded-xl bg-[#F5EEE8] p-3">
-                <p className="text-xs text-[#79685D]">Handled by</p>
-                <p className="mt-1 text-sm font-medium text-[#443832]">
-                  {selectedCall.handledBy}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-5">
-              <h4 className="text-sm font-semibold text-[#443832]">
-                Call Summary
-              </h4>
-              <p className="mt-2 rounded-xl border border-[#E8DCD1] bg-[#FAF8F5] p-4 text-sm leading-6 text-[#79685D]">
-                {selectedCall.summary}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setSelectedCall(null)}
-              className="mt-6 w-full rounded-xl bg-[#8B624B] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#744F3D]"
-            >
-              Close Details
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Information Note */}
-      <div className="flex items-start gap-3 rounded-2xl border border-[#E8DCD1] bg-[#F1E6DC]/60 p-5">
-        <FileText size={18} className="mt-0.5 shrink-0 text-[#8B624B]" />
-        <div>
-          <h4 className="text-sm font-semibold text-[#443832]">
-            Call record management
-          </h4>
-          <p className="mt-1 text-xs leading-5 text-[#79685D]">
-            In the backend implementation, call records can store permitted
-            call metadata, transcripts, AI-generated summaries and outcomes.
-            Recording and transcription must follow applicable consent,
-            privacy and retention requirements.
-          </p>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <Segmented
+          label="Filter by outcome"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "All", label: "All", count: SAMPLE_CALLS.length },
+            ...OUTCOMES.map((outcome) => ({ value: outcome, label: outcome, count: count(outcome) })),
+          ]}
+        />
+        <div className="relative md:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            aria-label="Search calls"
+            placeholder="Search business or contact"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className="pl-9"
+          />
         </div>
       </div>
 
+      <DataTable
+        caption="Call records"
+        columns={columns}
+        page={page}
+        rowKey={(call) => String(call.id)}
+        onRowClick={setSelected}
+        empty={{ title: "No calls match", description: "Try another outcome or search term." }}
+      />
+
+      <Dialog.Root open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
+        <Dialog.Portal>
+          <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+          <Dialog.Popup className="fixed left-1/2 top-1/2 z-50 w-[30rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-popover text-popover-foreground shadow-lg transition-[scale,opacity] duration-200 ease-out data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
+            {selected && (
+              <>
+                <div className="flex items-start justify-between gap-4 border-b px-6 py-4">
+                  <div>
+                    <Dialog.Title className="text-base font-semibold tracking-tight">{selected.business}</Dialog.Title>
+                    <Dialog.Description className="mt-0.5 text-sm text-muted-foreground">
+                      {selected.contact} · {selected.date}, {selected.time}
+                    </Dialog.Description>
+                  </div>
+                  <Dialog.Close
+                    aria-label="Close"
+                    className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    <X className="size-4" />
+                  </Dialog.Close>
+                </div>
+                <dl className="grid grid-cols-3 gap-px border-b bg-border">
+                  {[
+                    ["Outcome", <StatusBadge key="o" value={OUTCOME_VALUE[selected.outcome]} label={selected.outcome} />],
+                    ["Duration", <span key="d" className="font-mono text-sm">{selected.duration}</span>],
+                    ["Handled by", <span key="h" className="text-sm">{selected.handledBy}</span>],
+                  ].map(([label, value]) => (
+                    <div key={String(label)} className="bg-popover px-6 py-3">
+                      <dt className="text-xs text-muted-foreground">{label}</dt>
+                      <dd className="mt-1">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div className="px-6 py-5">
+                  <p className="text-xs font-medium text-muted-foreground">Summary</p>
+                  <p className="mt-1.5 text-sm leading-6">{selected.summary}</p>
+                </div>
+              </>
+            )}
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }

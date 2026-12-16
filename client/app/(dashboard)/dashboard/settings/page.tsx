@@ -1,89 +1,103 @@
 "use client";
 
-import { Database, Server, Settings2 } from "lucide-react";
+import type { ReactNode } from "react";
+import { Database, RefreshCw, Server, Settings2, ShieldCheck, SlidersHorizontal, Users } from "lucide-react";
 
 import { useSession } from "@/components/auth/SessionProvider";
-import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { ErrorState, LoadingState } from "@/components/ui/states";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getHealth } from "@/lib/api";
 import { useApi } from "@/lib/hooks/use-api";
+import { cn } from "@/lib/utils";
 
 const UPCOMING = [
-  { title: "Users", module: "M2 Auth & users", text: "Manage accounts, roles and deactivation." },
-  { title: "Agent configs", module: "M3 Agent configs", text: "Persona, offer, price range, discount limit and AI notice." },
-  { title: "Compliance", module: "M13 Compliance & retention", text: "Do-not-contact list and data retention." },
+  { title: "Users", module: "M2", text: "Accounts, roles and deactivation.", icon: <Users /> },
+  { title: "Agent settings", module: "M3", text: "Persona, offer, price range, discount limit and opening notice.", icon: <SlidersHorizontal /> },
+  { title: "Compliance", module: "M13", text: "Do-not-call list and how long call data is kept.", icon: <ShieldCheck /> },
 ];
 
 export default function SettingsPage() {
   const { user } = useSession();
   const health = useApi((signal) => getHealth(signal), []);
+  const databaseDown = health.error?.status === 503;
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-[#E8DCD1] bg-white p-6">
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-base font-semibold text-[#443832]">System status</h2>
-            <p className="mt-1 text-sm text-[#79685D]">Whether the API server can reach its database.</p>
-          </div>
-          <button
-            type="button"
-            onClick={health.reload}
-            disabled={health.loading}
-            className="rounded-xl border border-[#E8DCD1] px-4 py-2 text-sm font-medium text-[#443832] transition hover:bg-[#F1E6DC] disabled:opacity-50"
-          >
-            Check again
-          </button>
-        </div>
+      <Card>
+        <CardHeader
+          title="System status"
+          description="Whether the server can reach its database."
+          action={
+            <Button variant="outline" size="lg" onClick={health.reload} disabled={health.loading}>
+              <RefreshCw className={cn(health.loading && "animate-spin")} /> Check again
+            </Button>
+          }
+        />
+        <CardContent>
+          {health.loading && !health.data && !health.error ? (
+            <LoadingState label="Checking..." className="py-6" />
+          ) : health.error && !databaseDown ? (
+            <ErrorState message={health.error.message} onRetry={health.reload} className="py-6" />
+          ) : (
+            <dl className="grid gap-3 sm:grid-cols-3">
+              <StatusRow icon={<Server />} label="API">
+                <StatusBadge value="completed" label="Online" />
+              </StatusRow>
+              <StatusRow icon={<Database />} label="Database">
+                {databaseDown ? (
+                  <StatusBadge value="failed" label="Unreachable" />
+                ) : health.data?.database === "ok" ? (
+                  <StatusBadge value="completed" label="Connected" />
+                ) : (
+                  <StatusBadge value="unknown" label="Unknown" />
+                )}
+              </StatusRow>
+              <StatusRow icon={<Settings2 />} label="Environment">
+                <span className="font-mono text-xs text-muted-foreground">{health.data?.environment ?? "unknown"}</span>
+              </StatusRow>
+            </dl>
+          )}
+        </CardContent>
+      </Card>
 
-        {health.loading && !health.data && !health.error ? (
-          <LoadingState label="Checking..." className="py-6" />
-        ) : health.error && health.error.status !== 503 ? (
-          <ErrorState message={health.error.message} onRetry={health.reload} className="py-6" />
-        ) : (
-          <dl className="grid gap-4 sm:grid-cols-3">
-            <StatusItem icon={<Server size={16} />} label="API" value="ok" />
-            <StatusItem
-              icon={<Database size={16} />}
-              label="Database"
-              value={health.error?.status === 503 ? "unreachable" : health.data?.database ?? "unknown"}
-            />
-            <StatusItem icon={<Settings2 size={16} />} label="Environment" value={health.data?.environment ?? "unknown"} plain />
-          </dl>
-        )}
-      </section>
+      <Card>
+        <CardHeader title="Appearance" description="Light, dark, or follow your system setting." action={<ThemeToggle />} />
+      </Card>
 
       <section className="grid gap-4 md:grid-cols-3">
         {UPCOMING.map((item) => (
-          <div key={item.title} className="rounded-2xl border border-[#E8DCD1] bg-white">
-            <EmptyState
-              title={item.title}
-              description={`${item.text} Built in module ${item.module}.`}
-            />
-          </div>
+          <Card key={item.title} className="p-5">
+            <div className="flex items-center justify-between">
+              <span className="flex size-8 items-center justify-center rounded-md border text-muted-foreground [&_svg]:size-4" aria-hidden>
+                {item.icon}
+              </span>
+              <span className="rounded-full border px-2 py-0.5 font-mono text-[11px] text-muted-foreground">{item.module}</span>
+            </div>
+            <p className="mt-4 text-sm font-medium">{item.title}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{item.text}</p>
+            <p className="mt-4 text-xs text-muted-foreground">Coming in module {item.module}.</p>
+          </Card>
         ))}
       </section>
 
-      <p className="text-xs text-[#79685D]">
-        Signed in as {user.email} ({user.role}).
+      <p className="text-xs text-muted-foreground">
+        Signed in as <span className="font-medium text-foreground">{user.email}</span> ({user.role}).
       </p>
     </div>
   );
 }
 
-function StatusItem({ icon, label, value, plain }: { icon: React.ReactNode; label: string; value: string; plain?: boolean }) {
-  const tone = value === "ok" ? "completed" : value === "unreachable" ? "failed" : "unclear";
+function StatusRow({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-[#F1E6DC] bg-[#FAF8F5] px-4 py-3">
-      <span className="text-[#8B624B]" aria-hidden>{icon}</span>
-      <dt className="text-sm font-medium text-[#443832]">{label}</dt>
-      <dd className="ml-auto">
-        {plain ? (
-          <span className="text-sm text-[#79685D]">{value}</span>
-        ) : (
-          <StatusBadge value={tone} label={value === "ok" ? "OK" : value === "unreachable" ? "Unreachable" : "Unknown"} />
-        )}
-      </dd>
+    <div className="flex items-center gap-3 rounded-lg border px-4 py-3">
+      <span className="text-muted-foreground [&_svg]:size-4" aria-hidden>
+        {icon}
+      </span>
+      <dt className="text-sm font-medium">{label}</dt>
+      <dd className="ml-auto">{children}</dd>
     </div>
   );
 }

@@ -1,75 +1,59 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 
+import { AuthShell, PasswordToggle } from "@/components/auth/auth-shell";
+import { Button } from "@/components/ui/button";
+import { FormField, Input } from "@/components/ui/form-field";
+import { useToast } from "@/components/ui/toast";
 import { authApi, toApiError } from "@/lib/api";
+
+type Field = "first_name" | "last_name" | "email" | "password" | "confirm_password";
 
 export default function Register() {
   const router = useRouter();
+  const toast = useToast();
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<Record<Field, string>>({
     first_name: "",
     last_name: "",
     email: "",
     password: "",
     confirm_password: "",
   });
-
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-
-    setForm((prev) => ({ ...prev, [name]: value }));
-    setErrors((prev) => ({ ...prev, [name]: "" }));
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    const { name, value } = event.target;
+    setForm((previous) => ({ ...previous, [name]: value }));
+    setErrors((previous) => ({ ...previous, [name]: "" }));
     setFormError("");
-  };
+  }
 
-  const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
+  async function handleRegister(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setErrors({});
     setFormError("");
 
     const newErrors: Record<string, string> = {};
-
-    if (form.first_name.trim().length < 2) {
-      newErrors.first_name = "First name must contain at least 2 characters.";
-    }
-
-    if (form.last_name.trim().length < 2) {
-      newErrors.last_name = "Last name must contain at least 2 characters.";
-    }
-
-    if (!form.email.trim()) {
-      newErrors.email = "Email address is required.";
-    }
-
-    if (form.password.length < 8) {
-      newErrors.password = "Password must contain at least 8 characters.";
-    }
-
-    if (form.password.length > 128) {
-      newErrors.password = "Password cannot exceed 128 characters.";
-    }
-
-    if (form.confirm_password !== form.password) {
-      newErrors.confirm_password = "Passwords do not match.";
-    }
-
+    if (form.first_name.trim().length < 2) newErrors.first_name = "First name must contain at least 2 characters.";
+    if (form.last_name.trim().length < 2) newErrors.last_name = "Last name must contain at least 2 characters.";
+    if (!form.email.trim()) newErrors.email = "Email address is required.";
+    if (form.password.length < 8) newErrors.password = "Password must contain at least 8 characters.";
+    if (form.password.length > 128) newErrors.password = "Password cannot exceed 128 characters.";
+    if (form.confirm_password !== form.password) newErrors.confirm_password = "Passwords do not match.";
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       return;
     }
 
     setLoading(true);
-
     try {
       await authApi.register({
         first_name: form.first_name.trim(),
@@ -77,6 +61,7 @@ export default function Register() {
         email: form.email.trim(),
         password: form.password,
       });
+      toast.success("Account created", "Sign in with your new email and password.");
       router.push("/login");
     } catch (caught) {
       const error = toApiError(caught);
@@ -85,303 +70,70 @@ export default function Register() {
     } finally {
       setLoading(false);
     }
-  };
+  }
 
-  const inputClass =
-    "w-full border-b border-[#c9c7c0] bg-transparent py-3 text-sm outline-none transition placeholder:text-[#aaa89f] focus:border-[#861b40]";
-
-  const renderError = (field: string) =>
-    errors[field] ? (
-      <p className="mt-2 text-xs text-red-600">{errors[field]}</p>
-    ) : null;
+  const field = (name: Field) => ({
+    id: name,
+    name,
+    value: form[name],
+    onChange: handleChange,
+    invalid: !!errors[name],
+  });
 
   return (
-    <main className="min-h-screen bg-[#f8f7f4] text-[#171715] lg:grid lg:grid-cols-[38%_62%]">
-
-      {/* LEFT PANEL */}
-
-      <aside className="relative flex min-h-[210px] flex-col justify-between overflow-hidden border-b border-[#deddd8] p-6 sm:p-10 lg:min-h-screen lg:border-b-0 lg:border-r">
-
-        <div className="flex items-center justify-between">
-          <Link href="/" className="text-2xl font-bold tracking-[-0.08em]">
-            TALK2BIZZ<span className="text-[#861b40]">.</span>
+    <AuthShell
+      title="Create your account"
+      description="Set up access to your TALK2BIZZ workspace."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link href="/login" className="font-medium text-foreground underline-offset-4 hover:underline">
+            Sign in
           </Link>
-
-          <span className="text-[10px] tracking-[0.2em] text-[#77756f]">
-            DIGITAL WORKSPACE
-          </span>
+        </>
+      }
+    >
+      <form onSubmit={handleRegister} noValidate className="space-y-5">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <FormField label="First name" htmlFor="first_name" error={errors.first_name}>
+            <Input {...field("first_name")} autoComplete="given-name" />
+          </FormField>
+          <FormField label="Last name" htmlFor="last_name" error={errors.last_name}>
+            <Input {...field("last_name")} autoComplete="family-name" />
+          </FormField>
         </div>
 
-        <div className="absolute left-0 right-0 top-1/2 hidden -translate-y-1/2 px-10 lg:block">
-          <svg viewBox="0 0 400 350" fill="none" className="w-full">
-            <g stroke="#292923" strokeWidth="1.15">
-              <path d="M90 160 190 95 290 160 190 225 90 160Z" />
-              <path d="M90 160v95l100 65v-95L90 160Z" />
-              <path d="M190 225 290 160v95l-100 65v-95Z" />
+        <FormField label="Email" htmlFor="email" error={errors.email}>
+          <Input {...field("email")} type="email" autoComplete="email" placeholder="name@company.com" />
+        </FormField>
 
-              <path d="M120 140 120 65 190 20 190 95" />
-              <path d="M190 20 260 65 260 140" />
-              <path d="M120 65 190 110 260 65" />
-
-              <path d="M150 120V85l40-25 40 25v35l-40 25-40-25Z" />
-              <path d="M150 120v50l40 25v-50" />
-              <path d="M230 120v50l-40 25" />
-
-              <path d="M90 255v35l100 60 100-60v-35" />
-              <path d="M190 295v55" />
-              <path d="M65 180h-25v70h25" />
-              <path d="M290 180h25v70h-25" />
-            </g>
-
-            <g fill="#861b40">
-              <circle cx="90" cy="160" r="3" />
-              <circle cx="190" cy="95" r="3" />
-              <circle cx="290" cy="160" r="3" />
-              <circle cx="190" cy="350" r="3" />
-            </g>
-          </svg>
-
-          <div className="mt-8 flex items-center justify-between border-t border-[#deddd8] pt-4 text-[9px] tracking-[0.2em] text-[#77756f]">
-            <span>FIG. 001 — SYSTEM ARCHITECTURE</span>
-            <span>T2B / 01</span>
+        <FormField label="Password" htmlFor="password" error={errors.password} hint="At least 8 characters.">
+          <div className="relative">
+            <Input
+              {...field("password")}
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              className="pr-14"
+            />
+            <PasswordToggle shown={showPassword} onToggle={() => setShowPassword((value) => !value)} />
           </div>
-        </div>
+        </FormField>
 
-        <div className="mt-10 hidden lg:block">
-          <p className="font-serif text-4xl leading-[1.15]">
-            Ideas become
-            <br />
-            <span className="italic">real things.</span>
+        <FormField label="Confirm password" htmlFor="confirm_password" error={errors.confirm_password}>
+          <Input {...field("confirm_password")} type={showPassword ? "text" : "password"} autoComplete="new-password" />
+        </FormField>
+
+        {formError && (
+          <p role="alert" className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+            {formError}
           </p>
+        )}
 
-          <p className="mt-5 max-w-xs text-xs leading-6 text-[#77756f]">
-            One connected environment for your projects, people and ideas.
-            Everything starts here.
-          </p>
-        </div>
-
-        <div className="hidden items-center justify-between border-t border-[#deddd8] pt-5 text-[9px] tracking-[0.15em] text-[#77756f] lg:flex">
-          <span>EST. 2026 — TALK2BIZZ</span>
-          <span>31° 28&apos; N / 74° 17&apos; E</span>
-        </div>
-
-      </aside>
-
-      {/* RIGHT PANEL */}
-
-      <section className="flex min-h-[calc(100vh-210px)] flex-col justify-between px-6 py-8 sm:px-12 lg:min-h-screen lg:px-20 lg:py-10 xl:px-28">
-
-        <header className="flex items-center justify-between">
-          <span className="text-[10px] font-medium tracking-[0.2em] text-[#77756f]">
-            ACCOUNT / 02
-          </span>
-
-          <Link
-            href="/login"
-            className="text-xs text-[#77756f] transition hover:text-[#861b40]"
-          >
-            Already registered?{" "}
-            <span className="text-[#171715] underline underline-offset-4">
-              Login
-            </span>
-          </Link>
-        </header>
-
-        <div className="mx-auto w-full max-w-[440px] py-12 lg:py-10">
-
-          <div className="mb-9">
-            <p className="mb-5 text-[10px] font-medium tracking-[0.25em] text-[#861b40]">
-              YOUR WORKSPACE STARTS HERE
-            </p>
-
-            <h1 className="font-serif text-5xl font-normal leading-[1.05] tracking-[-0.045em] sm:text-6xl">
-              Create
-              <br />
-              <span className="italic">account.</span>
-            </h1>
-
-            <p className="mt-5 text-sm leading-7 text-[#77756f]">
-              Create your account and start building your workspace.
-              Everything begins with you.
-            </p>
-          </div>
-
-          <form onSubmit={handleRegister} className="space-y-5">
-
-            {/* FIRST NAME */}
-
-            <div>
-              <label
-                htmlFor="first_name"
-                className="mb-2 block text-[10px] font-semibold tracking-[0.18em]"
-              >
-                FIRST NAME
-              </label>
-
-              <input
-                id="first_name"
-                name="first_name"
-                value={form.first_name}
-                onChange={handleChange}
-                placeholder="Your first name"
-                autoComplete="given-name"
-                required
-                aria-invalid={!!errors.first_name}
-                className={inputClass}
-              />
-
-              {renderError("first_name")}
-            </div>
-
-            {/* LAST NAME */}
-
-            <div>
-              <label
-                htmlFor="last_name"
-                className="mb-2 block text-[10px] font-semibold tracking-[0.18em]"
-              >
-                LAST NAME
-              </label>
-
-              <input
-                id="last_name"
-                name="last_name"
-                value={form.last_name}
-                onChange={handleChange}
-                placeholder="Your last name"
-                autoComplete="family-name"
-                required
-                aria-invalid={!!errors.last_name}
-                className={inputClass}
-              />
-
-              {renderError("last_name")}
-            </div>
-
-            {/* EMAIL */}
-
-            <div>
-              <label
-                htmlFor="email"
-                className="mb-2 block text-[10px] font-semibold tracking-[0.18em]"
-              >
-                EMAIL ADDRESS
-              </label>
-
-              <input
-                id="email"
-                name="email"
-                type="email"
-                value={form.email}
-                onChange={handleChange}
-                placeholder="name@example.com"
-                autoComplete="email"
-                required
-                aria-invalid={!!errors.email}
-                className={inputClass}
-              />
-
-              {renderError("email")}
-            </div>
-
-            {/* PASSWORD */}
-
-            <div>
-              <label
-                htmlFor="password"
-                className="mb-2 block text-[10px] font-semibold tracking-[0.18em]"
-              >
-                PASSWORD
-              </label>
-
-              <div className="flex items-center border-b border-[#c9c7c0] transition focus-within:border-[#861b40]">
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  value={form.password}
-                  onChange={handleChange}
-                  placeholder="At least 8 characters"
-                  autoComplete="new-password"
-                  required
-                  aria-invalid={!!errors.password}
-                  className="w-full bg-transparent py-3 text-sm outline-none placeholder:text-[#aaa89f]"
-                />
-
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="text-[10px] tracking-wider text-[#77756f] hover:text-[#861b40]"
-                >
-                  {showPassword ? "HIDE" : "SHOW"}
-                </button>
-              </div>
-
-              {renderError("password")}
-            </div>
-
-            {/* CONFIRM PASSWORD */}
-
-            <div>
-              <label
-                htmlFor="confirm_password"
-                className="mb-2 block text-[10px] font-semibold tracking-[0.18em]"
-              >
-                CONFIRM PASSWORD
-              </label>
-
-              <input
-                id="confirm_password"
-                name="confirm_password"
-                type={showPassword ? "text" : "password"}
-                value={form.confirm_password}
-                onChange={handleChange}
-                placeholder="Enter password again"
-                autoComplete="new-password"
-                required
-                aria-invalid={!!errors.confirm_password}
-                className={inputClass}
-              />
-
-              {renderError("confirm_password")}
-            </div>
-
-            {/* GENERAL ERROR */}
-
-            {formError && (
-              <div
-                role="alert"
-                className="border border-red-200 bg-red-50 px-4 py-3 text-xs leading-5 text-red-700"
-              >
-                {formError}
-              </div>
-            )}
-
-            {/* SUBMIT */}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="group flex w-full items-center justify-between bg-[#861b40] px-6 py-5 text-white transition hover:bg-[#68132f] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <span className="text-xs font-semibold tracking-[0.15em]">
-                {loading ? "CREATING ACCOUNT..." : "CREATE ACCOUNT"}
-              </span>
-
-              <span className="text-lg transition-transform group-hover:translate-x-1">
-                {loading ? "..." : "↗"}
-              </span>
-            </button>
-
-          </form>
-
-        </div>
-
-        <footer className="flex flex-col justify-between gap-3 border-t border-[#deddd8] pt-5 text-[9px] tracking-[0.12em] text-[#96948c] sm:flex-row">
-          <span>© 2026 TALK2BIZZ. ALL RIGHTS RESERVED.</span>
-        </footer>
-
-      </section>
-    </main>
+        <Button type="submit" size="lg" disabled={loading} className="h-10 w-full">
+          {loading && <Loader2 className="animate-spin" />}
+          {loading ? "Creating account..." : "Create account"}
+        </Button>
+      </form>
+    </AuthShell>
   );
 }

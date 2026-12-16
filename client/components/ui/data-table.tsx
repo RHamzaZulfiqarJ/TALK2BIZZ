@@ -61,29 +61,29 @@ export function DataTable<T>({
   const last = page ? Math.min(page.page * page.page_size, page.total) : 0;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#E8DCD1] bg-white">
+    <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
       {body ?? (
         <div className={cn("overflow-x-auto transition-opacity", loading && "opacity-60")} aria-busy={loading}>
           <table className="w-full min-w-[640px] text-left text-sm">
             <caption className="sr-only">{caption}</caption>
-            <thead className="border-b border-[#E8DCD1] bg-[#FAF8F5] text-xs uppercase tracking-[0.08em] text-[#79685D]">
+            <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
               <tr>
                 {columns.map((column) => (
-                  <th key={column.key} scope="col" className={cn("px-5 py-3 font-semibold", column.className)}>
+                  <th key={column.key} scope="col" className={cn("h-10 px-4 font-medium", column.className)}>
                     {column.header}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F1E6DC]">
+            <tbody className="divide-y">
               {page!.items.map((row) => (
                 <tr
                   key={rowKey(row)}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={cn("text-[#443832]", onRowClick && "cursor-pointer hover:bg-[#FAF8F5]")}
+                  className={cn("transition-colors hover:bg-muted/40", onRowClick && "cursor-pointer")}
                 >
                   {columns.map((column) => (
-                    <td key={column.key} className={cn("px-5 py-3.5", column.className)}>
+                    <td key={column.key} className={cn("px-4 py-3", column.className)}>
                       {column.cell(row)}
                     </td>
                   ))}
@@ -95,14 +95,14 @@ export function DataTable<T>({
       )}
 
       {error && page && (
-        <p role="alert" className="border-t border-[#E8DCD1] bg-[#F8E5E3] px-5 py-2 text-xs text-[#9B3B32]">
+        <p role="alert" className="border-t bg-destructive/5 px-4 py-2 text-xs text-destructive">
           {error.message}
         </p>
       )}
 
       {page && page.total > 0 && onPageChange && (
-        <div className="flex items-center justify-between border-t border-[#E8DCD1] px-5 py-3 text-xs text-[#79685D]">
-          <span>
+        <div className="flex items-center justify-between border-t px-4 py-3 text-xs text-muted-foreground">
+          <span className="tabular-nums">
             {first}-{last} of {page.total}
           </span>
           <div className="flex items-center gap-2">
@@ -111,11 +111,11 @@ export function DataTable<T>({
               aria-label="Previous page"
               disabled={page.page <= 1 || loading}
               onClick={() => onPageChange(page.page - 1)}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E8DCD1] disabled:opacity-40 enabled:hover:bg-[#F1E6DC]"
+              className="flex size-8 items-center justify-center rounded-md border bg-background transition-colors disabled:opacity-40 enabled:hover:bg-muted"
             >
               <ChevronLeft size={15} />
             </button>
-            <span>
+            <span className="tabular-nums">
               Page {page.page} of {lastPage}
             </span>
             <button
@@ -123,7 +123,7 @@ export function DataTable<T>({
               aria-label="Next page"
               disabled={page.page >= lastPage || loading}
               onClick={() => onPageChange(page.page + 1)}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E8DCD1] disabled:opacity-40 enabled:hover:bg-[#F1E6DC]"
+              className="flex size-8 items-center justify-center rounded-md border bg-background transition-colors disabled:opacity-40 enabled:hover:bg-muted"
             >
               <ChevronRight size={15} />
             </button>

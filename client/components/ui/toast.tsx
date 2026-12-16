@@ -27,15 +27,19 @@ function ToastList() {
     <Toast.Root
       key={toast.id}
       toast={toast}
-      className="rounded-xl border border-[#E8DCD1] border-l-4 bg-white text-[#443832] shadow-lg transition-[opacity,transform] duration-200 data-ending-style:translate-y-2 data-ending-style:opacity-0 data-limited:hidden data-starting-style:translate-y-2 data-starting-style:opacity-0 data-[type=error]:border-l-[#9B3B32] data-[type=success]:border-l-[#52734F] data-[type=info]:border-l-[#8B624B]"
+      className="group rounded-lg border bg-popover text-popover-foreground shadow-lg transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:translate-y-2 data-ending-style:opacity-0 data-limited:hidden data-starting-style:translate-y-3 data-starting-style:opacity-0"
     >
       <Toast.Content className="flex items-start gap-3 p-4">
+        <span
+          aria-hidden
+          className="mt-1.5 size-2 shrink-0 rounded-full bg-muted-foreground group-data-[type=error]:bg-destructive group-data-[type=success]:bg-success"
+        />
         <div className="min-w-0 flex-1">
-          <Toast.Title className="text-sm font-semibold" />
-          <Toast.Description className="mt-0.5 text-sm leading-5 text-[#79685D]" />
+          <Toast.Title className="text-sm font-medium" />
+          <Toast.Description className="mt-0.5 text-sm leading-5 text-muted-foreground" />
         </div>
-        <Toast.Close aria-label="Dismiss" className="rounded-lg p-1 text-[#79685D] transition hover:bg-[#F1E6DC]">
-          <X size={14} />
+        <Toast.Close aria-label="Dismiss" className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+          <X className="size-3.5" />
         </Toast.Close>
       </Toast.Content>
     </Toast.Root>

@@ -1,191 +1,79 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
-const slides = [
-  {
-    image:
-      "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=2000&q=85",
-    eyebrow: "BUSINESS CONNECTIONS, REIMAGINED",
-    title: "Find the right businesses.",
-    highlight: "Make it happen.",
-    description:
-      "Discover potential customers, understand business opportunities, and manage sales conversations — all in one place.",
-  },
-  {
-    image:
-      "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=2000&q=85",
-    eyebrow: "SMARTER BUSINESS DEVELOPMENT",
-    title: "Turn opportunities",
-    highlight: "into connections.",
-    description:
-      "Bring business discovery, intelligent analysis, and sales communication together in one platform.",
-  },
-  {
-    image:
-      "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=2000&q=85",
-    eyebrow: "A BETTER WAY TO GROW",
-    title: "Make every business",
-    highlight: "conversation count.",
-    description:
-      "Simplify your sales process with AI-powered automation and human-supervised decisions.",
-  },
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const PREVIEW_ROWS = [
+  { name: "Zaiqa Grill House", city: "Lahore", type: "Restaurant", status: "Shortlisted", tone: "bg-blue-500" },
+  { name: "Noor Beauty Lounge", city: "Karachi", type: "Salon", status: "Approved for calling", tone: "bg-violet-500" },
+  { name: "Shifa Family Clinic", city: "Islamabad", type: "Clinic", status: "Qualified", tone: "bg-emerald-500" },
+  { name: "Mehran Tailors", city: "Karachi", type: "Tailor", status: "Callback scheduled", tone: "bg-amber-500" },
 ];
 
 export default function Hero() {
-  const [activeSlide, setActiveSlide] = useState(0);
-
-  const nextSlide = () => {
-    setActiveSlide((current) => (current + 1) % slides.length);
-  };
-
-  const previousSlide = () => {
-    setActiveSlide(
-      (current) => (current - 1 + slides.length) % slides.length
-    );
-  };
-
-  // Automatic slide change every 6 seconds
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setActiveSlide((current) => (current + 1) % slides.length);
-    }, 6000);
-
-    return () => clearInterval(interval);
-  }, []);
-
   return (
-    <section className="relative isolate min-h-[620px] overflow-hidden bg-[#FAF8F5] md:min-h-[700px]">
+    <section className="relative overflow-hidden">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-grid [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,black,transparent)]"
+      />
 
-      {/* Background Images */}
-      {slides.map((slide, index) => (
-        <div
-          key={slide.image}
-          className={`absolute inset-0 -z-20 bg-cover bg-center transition-all duration-[1500ms] ease-in-out ${
-            activeSlide === index
-              ? "scale-100 opacity-100"
-              : "scale-[1.05] opacity-0"
-          }`}
-          style={{ backgroundImage: `url("${slide.image}")` }}
-        />
-      ))}
+      <div className="relative mx-auto max-w-6xl px-6 pb-20 pt-20 text-center sm:pt-28">
+        <p className="mx-auto inline-flex animate-fade-up items-center gap-2 rounded-full border bg-background px-3 py-1 text-xs text-muted-foreground shadow-xs">
+          <span className="size-1.5 rounded-full bg-success" aria-hidden />
+          Outreach for local businesses in Pakistan
+        </p>
 
-      {/* Warm Brown Transparent Overlay */}
-      <div className="absolute inset-0 -z-10 bg-[#443832]/45" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#443832]/60 via-[#443832]/30 to-transparent" />
+        <h1 className="mx-auto mt-6 max-w-3xl animate-fade-up text-4xl font-semibold tracking-tighter [animation-delay:80ms] sm:text-6xl">
+          Find local businesses. Call the right ones.
+        </h1>
 
-      {/* Hero Content */}
-      <div className="mx-auto flex min-h-[620px] max-w-[1440px] flex-col justify-center px-6 pb-10 pt-20 md:min-h-[700px] md:px-12 md:pt-24">
+        <p className="mx-auto mt-6 max-w-xl animate-fade-up text-base leading-7 text-muted-foreground [animation-delay:160ms] sm:text-lg">
+          Search for businesses, review them as a team, and run calls in Urdu and English. A person approves every call
+          before it is made.
+        </p>
 
-        <div
-          key={activeSlide}
-          className="max-w-4xl animate-[heroContentIn_800ms_ease-out_both]"
-        >
-          {/* Eyebrow */}
-          <div className="mb-8 inline-flex items-center gap-3 rounded-full border border-white/20 bg-white/10 px-4 py-2 backdrop-blur-sm">
-            <span className="h-2 w-2 rounded-full bg-[#C18B68]" />
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white sm:text-xs">
-              {slides[activeSlide].eyebrow}
-            </p>
-          </div>
-
-          {/* Heading */}
-          <h1 className="max-w-4xl text-[43px] font-semibold leading-[1.08] tracking-[-0.055em] text-white sm:text-6xl md:text-7xl lg:text-[84px]">
-            {slides[activeSlide].title}
-            <br />
-            <span className="font-serif font-normal italic text-[#D8B99F]">
-              {slides[activeSlide].highlight}
-            </span>
-          </h1>
-
-          {/* Description */}
-          <p className="mt-7 max-w-xl text-sm leading-7 text-white/90 sm:text-base sm:leading-8 md:text-lg">
-            {slides[activeSlide].description}
-          </p>
-
-          {/* Buttons */}
-          <div className="mt-9 flex flex-wrap items-center gap-4 sm:gap-6">
-            <Link
-              href="/register"
-              className="group inline-flex items-center gap-3 rounded-full bg-[#8B624B] px-7 py-4 text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:bg-[#C18B68] hover:shadow-lg"
-            >
-              Get Started
-              <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </Link>
-
-            <Link
-              href="#about"
-              className="group inline-flex items-center gap-2 text-sm font-semibold text-white transition-colors hover:text-[#C18B68]"
-            >
-              Explore TALK2BIZZ
-              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
-            </Link>
-          </div>
+        <div className="mt-9 flex animate-fade-up flex-wrap items-center justify-center gap-3 [animation-delay:240ms]">
+          <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "h-10 px-5")}>
+            Get started <ArrowRight />
+          </Link>
+          <a href="#workflow" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 px-5")}>
+            See how it works
+          </a>
         </div>
 
-        {/* Slider Controls */}
-        <div className="mt-16 flex items-center justify-between border-t border-white/20 pt-6 sm:mt-20">
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            {slides.map((slide, index) => (
-              <button
-                key={slide.image}
-                onClick={() => setActiveSlide(index)}
-                aria-label={`Go to slide ${index + 1}`}
-                aria-current={activeSlide === index ? "true" : undefined}
-                className={`h-1.5 rounded-full transition-all duration-500 ${
-                  activeSlide === index
-                    ? "w-10 bg-[#C18B68] sm:w-12"
-                    : "w-5 bg-white/40 hover:bg-[#C18B68]/80"
-                }`}
-              />
-            ))}
-
-            <span className="ml-2 text-[11px] font-medium tracking-wider text-white sm:ml-4 sm:text-xs">
-              0{activeSlide + 1}{" "}
-              <span className="mx-1 text-[#C18B68]">/</span> 0{slides.length}
-            </span>
-          </div>
-
-          <div className="flex gap-2 sm:gap-3">
-            <button
-              onClick={previousSlide}
-              aria-label="Previous slide"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 text-white transition-all duration-300 hover:border-[#8B624B] hover:bg-[#8B624B] hover:text-white sm:h-12 sm:w-12"
-            >
-              <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
-            </button>
-
-            <button
-              onClick={nextSlide}
-              aria-label="Next slide"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 text-white transition-all duration-300 hover:border-[#8B624B] hover:bg-[#8B624B] hover:text-white sm:h-12 sm:w-12"
-            >
-              <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
-            </button>
+        {/* Static preview of the Leads screen (illustrative data). */}
+        <div className="mx-auto mt-16 max-w-4xl animate-fade-up [animation-delay:360ms]">
+          <div className="overflow-hidden rounded-xl border bg-card text-left shadow-[0_20px_60px_-20px_rgb(0_0_0/0.25)]">
+            <div className="flex h-10 items-center gap-2 border-b bg-muted/40 px-4">
+              <span className="size-2.5 rounded-full bg-border" />
+              <span className="size-2.5 rounded-full bg-border" />
+              <span className="size-2.5 rounded-full bg-border" />
+              <span className="ml-3 font-mono text-[11px] text-muted-foreground">talk2bizz / leads</span>
+            </div>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 sm:grid-cols-[1.5fr_1fr_1fr_1.3fr] sm:gap-0 border-b px-5 py-2.5 text-xs text-muted-foreground">
+              <span>Business</span>
+              <span className="hidden sm:block">City</span>
+              <span className="hidden sm:block">Type</span>
+              <span>Status</span>
+            </div>
+            <ul className="divide-y">
+              {PREVIEW_ROWS.map((row) => (
+                <li key={row.name} className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 sm:grid-cols-[1.5fr_1fr_1fr_1.3fr] sm:gap-0 items-center px-5 py-3 text-sm">
+                  <span className="truncate font-medium">{row.name}</span>
+                  <span className="hidden text-muted-foreground sm:block">{row.city}</span>
+                  <span className="hidden text-muted-foreground sm:block">{row.type}</span>
+                  <span className="inline-flex items-center gap-2 truncate text-muted-foreground">
+                    <span className={cn("size-1.5 shrink-0 rounded-full", row.tone)} aria-hidden />
+                    {row.status}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </div>
-
-      {/* Content Animation */}
-      <style jsx>{`
-        @keyframes heroContentIn {
-          from {
-            opacity: 0;
-            transform: translateY(18px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-      `}</style>
     </section>
   );
 }

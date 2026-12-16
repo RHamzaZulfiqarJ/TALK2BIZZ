@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
+import { THEME_SCRIPT } from "@/components/theme/theme";
 import { ToastProvider } from "@/components/ui/toast";
 
 const geistSans = Geist({
@@ -15,8 +16,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TALK2BIZZ",
-  description: "Talk to your business in a new way",
+  title: {
+    default: "TALK2BIZZ",
+    template: "%s · TALK2BIZZ",
+  },
+  description: "Find local businesses, review them, and run approved outreach calls from one workspace.",
 };
 
 export default function RootLayout({
@@ -28,7 +32,11 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <head>
+        {/* Applies the saved light/dark theme before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body className="min-h-full bg-background text-foreground">
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
