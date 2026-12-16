@@ -212,6 +212,8 @@ Bump `schema_version` whenever a field is added, renamed or retyped.
 
 Rules:
 - Call audio and transcripts exist only for consenting test participants (NFR-7).
+- Row-level security is on for every table (D-018), so Supabase's public REST API
+  returns no rows; only the backend, connecting as the table owner, reads the data.
 - Recordings go to private storage, never a public bucket or public URL.
 - Logs and error messages must not contain transcripts, phone numbers or audio.
 - A scheduled job deletes recordings, turns and extractions whose

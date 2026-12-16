@@ -1,23 +1,21 @@
-"use client";
-
-
-import Navbar from "../components/landing/Navbar";
-import Hero from "../components/landing/Hero";
-import Introduction from "../components/landing/Introduction";
-import Features from "../components/landing/Features";
-import Workflow from "../components/landing/Workflow";
-import Footer from "../components/landing/Footer";
+import Features from "@/components/landing/Features";
+import Footer from "@/components/landing/Footer";
+import Hero from "@/components/landing/Hero";
+import Introduction from "@/components/landing/Introduction";
+import Navbar from "@/components/landing/Navbar";
+import Workflow from "@/components/landing/Workflow";
 
 export default function Home() {
   return (
-    <main id="top">
+    <>
       <Navbar />
-      <Hero />
-      <Introduction />
-      <Features />
-      <Workflow />
+      <main id="top">
+        <Hero />
+        <Introduction />
+        <Features />
+        <Workflow />
+      </main>
       <Footer />
-    </main>
+    </>
   );
 }
-

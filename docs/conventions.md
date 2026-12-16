@@ -35,6 +35,10 @@ Rules for the database, API and code. If you need to break one, log the reason i
    values match the models.
 4. Never edit a migration that has already been applied to a shared database. Add a
    new one.
+5. Every new table gets row-level security in its migration:
+   `op.execute('ALTER TABLE <table> ENABLE ROW LEVEL SECURITY')`. Supabase exposes
+   tables in `public` through its REST API otherwise. `tests/test_migrations.py`
+   fails if a table is missing it.
 
 ## API
 
@@ -63,6 +67,23 @@ Rules for the database, API and code. If you need to break one, log the reason i
   load with `LoadingState` / `EmptyState` / `ErrorState`.
 - Show statuses with `StatusBadge`; ask before irreversible or approval actions with
   `ConfirmDialog`; report action results with `useToast()`.
+
+## Look and feel
+
+- Neutral black-and-white theme in the shadcn/Vercel style, with light and dark
+  modes (`components/theme/`). Colours come only from the theme tokens in
+  `app/globals.css`: `bg-background`, `bg-card`, `bg-muted`, `text-foreground`,
+  `text-muted-foreground`, `border`, `bg-primary`, `text-destructive`, and so on.
+  No hard-coded hex colours: they break dark mode.
+- Fonts: Geist Sans for text, Geist Mono for IDs, numbers, timers and small labels.
+- Building blocks: `Card`/`CardHeader`/`CardContent`/`StatCard`, `DataTable`,
+  `Segmented` (filter tabs), `StatusBadge`, `Button`/`buttonVariants`, `FormField`.
+  Page titles come from the navigation list in `app/(dashboard)/layout.tsx`.
+- Motion is subtle and short: `animate-fade-up` / `animate-fade-in` for content that
+  appears, `Reveal` for landing sections, colour/transform transitions on hover.
+  Everything respects reduced-motion settings (see `app/globals.css`).
+- Wording is plain and specific. No hype words ("AI-powered", "revolutionary"),
+  sparkle icons or decorative gradients.
 
 ## Tests
 

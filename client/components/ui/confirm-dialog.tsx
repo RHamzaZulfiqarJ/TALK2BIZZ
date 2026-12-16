@@ -61,17 +61,17 @@ export function ConfirmDialog({
       }}
     >
       <AlertDialog.Portal>
-        <AlertDialog.Backdrop className="fixed inset-0 z-[60] bg-[#443832]/30 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
-        <AlertDialog.Popup className="fixed left-1/2 top-1/2 z-[61] w-[26rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#E8DCD1] bg-white p-6 text-[#443832] shadow-xl transition-[scale,opacity] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
-          <AlertDialog.Title className="text-base font-semibold">{title}</AlertDialog.Title>
+        <AlertDialog.Backdrop className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-[2px] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        <AlertDialog.Popup className="fixed left-1/2 top-1/2 z-[61] w-[26rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-popover p-6 text-popover-foreground shadow-lg transition-[scale,opacity] duration-200 ease-out data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
+          <AlertDialog.Title className="text-base font-semibold tracking-tight">{title}</AlertDialog.Title>
           {description && (
-            <AlertDialog.Description className="mt-2 text-sm leading-6 text-[#79685D]">
+            <AlertDialog.Description className="mt-2 text-sm leading-6 text-muted-foreground">
               {description}
             </AlertDialog.Description>
           )}
 
           {error && (
-            <p role="alert" className="mt-4 rounded-xl bg-[#F8E5E3] px-3 py-2 text-xs leading-5 text-[#9B3B32]">
+            <p role="alert" className="mt-4 rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs leading-5 text-destructive">
               {error}
             </p>
           )}
@@ -79,7 +79,7 @@ export function ConfirmDialog({
           <div className="mt-6 flex justify-end gap-3">
             <AlertDialog.Close
               disabled={pending}
-              className="rounded-xl border border-[#E8DCD1] px-4 py-2 text-sm font-medium transition hover:bg-[#F1E6DC] disabled:opacity-50"
+              className="h-9 rounded-md border bg-background px-4 text-sm font-medium shadow-xs transition-colors hover:bg-muted disabled:opacity-50"
             >
               {cancelLabel}
             </AlertDialog.Close>
@@ -88,8 +88,10 @@ export function ConfirmDialog({
               onClick={confirm}
               disabled={pending}
               className={cn(
-                "rounded-xl px-4 py-2 text-sm font-medium text-white transition disabled:opacity-60",
-                tone === "danger" ? "bg-[#9B3B32] hover:bg-[#7F2F28]" : "bg-[#8B624B] hover:bg-[#C18B68]",
+                "h-9 rounded-md px-4 text-sm font-medium shadow-xs transition-colors disabled:opacity-60",
+                tone === "danger"
+                  ? "bg-destructive text-white hover:bg-destructive/90"
+                  : "bg-primary text-primary-foreground hover:bg-primary/90",
               )}
             >
               {pending ? "Working..." : confirmLabel}

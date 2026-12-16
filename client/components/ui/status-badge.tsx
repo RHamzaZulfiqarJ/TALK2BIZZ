@@ -2,25 +2,26 @@ import { statusLabel, statusTone, type Tone } from "@/lib/status";
 import { cn } from "@/lib/utils";
 
 const TONE_CLASSES: Record<Tone, string> = {
-  neutral: "bg-[#F1E6DC] text-[#8B624B]",
-  info: "bg-[#E6EEF5] text-[#3F6283]",
-  progress: "bg-[#EEE7F6] text-[#6A4C93]",
-  success: "bg-[#E8F0E7] text-[#52734F]",
-  warning: "bg-[#FBF1DF] text-[#8A6420]",
-  danger: "bg-[#F8E5E3] text-[#9B3B32]",
-  muted: "bg-[#F0EFED] text-[#77756F]",
+  neutral: "border-border bg-muted text-foreground/80",
+  info: "border-transparent bg-blue-500/10 text-blue-700 dark:text-blue-300",
+  progress: "border-transparent bg-violet-500/10 text-violet-700 dark:text-violet-300",
+  success: "border-transparent bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  warning: "border-transparent bg-amber-500/10 text-amber-800 dark:text-amber-300",
+  danger: "border-transparent bg-red-500/10 text-red-700 dark:text-red-300",
+  muted: "border-border bg-transparent text-muted-foreground",
 };
 
-/** Coloured pill for a status value, e.g. <StatusBadge value="approved_for_calling" />. */
+/** Small status pill, e.g. <StatusBadge value="approved_for_calling" />. */
 export function StatusBadge({ value, label, className }: { value: string; label?: string; className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium",
+        "inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-medium",
         TONE_CLASSES[statusTone(value)],
         className,
       )}
     >
+      <span className="size-1.5 rounded-full bg-current opacity-80" aria-hidden />
       {label ?? statusLabel(value)}
     </span>
   );

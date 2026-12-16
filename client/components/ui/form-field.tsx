@@ -28,26 +28,26 @@ export function FormField({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={htmlFor} className="text-xs font-semibold text-[#443832]">
+    <div className={cn("flex flex-col gap-2", className)}>
+      <label htmlFor={htmlFor} className="text-sm font-medium text-foreground">
         {label}
-        {required && <span className="ml-0.5 text-[#9B3B32]" aria-hidden>*</span>}
+        {required && <span className="ml-0.5 text-destructive" aria-hidden>*</span>}
       </label>
       {children}
       {error ? (
-        <p id={`${htmlFor}-error`} className="text-xs text-[#9B3B32]">
+        <p id={`${htmlFor}-error`} className="text-xs text-destructive">
           {error}
         </p>
       ) : (
-        hint && <p className="text-xs text-[#79685D]">{hint}</p>
+        hint && <p className="text-xs text-muted-foreground">{hint}</p>
       )}
     </div>
   );
 }
 
 const controlClasses =
-  "w-full rounded-xl border border-[#E8DCD1] bg-white px-3.5 py-2.5 text-sm text-[#443832] outline-none transition placeholder:text-[#A18B7C] focus:border-[#C18B68] focus:ring-3 focus:ring-[#C18B68]/20 disabled:bg-[#FAF8F5] disabled:opacity-70";
-const invalidClasses = "border-[#9B3B32] focus:border-[#9B3B32] focus:ring-[#9B3B32]/15";
+  "h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-60";
+const invalidClasses = "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20";
 
 type WithInvalid = { invalid?: boolean };
 
@@ -69,7 +69,7 @@ export function Textarea({ invalid, className, id, ...props }: TextareaHTMLAttri
       id={id}
       aria-invalid={invalid || undefined}
       aria-describedby={invalid && id ? `${id}-error` : undefined}
-      className={cn(controlClasses, "min-h-24", invalid && invalidClasses, className)}
+      className={cn(controlClasses, "h-auto min-h-24 py-2", invalid && invalidClasses, className)}
       {...props}
     />
   );

@@ -28,6 +28,7 @@ supervisor), **Open** (undecided, with who decides).
 | D-015 | 2026-12-16 | Build v1 module by module ([modules.md](modules.md)), server first and then frontend. v1 delivers the structure and the full flow; AI steps (discovery source, analysis, conversation, extraction, speech) are stub implementations behind interfaces in `server/app/integrations/`. Calls in v1 are typed in a browser call console | Lets the flow be demonstrated before the models are trained; models are swapped in later without changing modules (NFR-10) |
 | D-016 | 2026-12-16 | Discovery in v1 uses sample data only (fictional businesses in `server/app/data/sample_businesses.json`). Real business-data sources come in later versions | Resolves former open question O-8; cost and terms of use are reviewed when a real source is added |
 | D-017 | 2026-12-16 | Modules are split into 81 small sub-modules ([modules.md](modules.md)). Each sub-module is one branch (`feature/m<module>.<n>-<name>`) and one pull request, and is marked Done in modules.md in that pull request | Steady, reviewable progress; teammates can take independent sub-modules in parallel |
+| D-018 | 2026-12-16 | Row-level security is enabled on every table, with no policies (migration `c9e1f3a5b7d2`). The FastAPI server connects as the table owner and is unaffected; Supabase's REST API roles (`anon`, `authenticated`) see no rows. The app does not use the Supabase API | Before this, any holder of the project's public anon key could read users' emails and password hashes through Supabase's automatic API |
 
 ## Proposed
 
