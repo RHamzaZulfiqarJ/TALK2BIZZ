@@ -99,6 +99,12 @@ The same check is shown in the app under **Settings → System status**.
 | GET | `/api/auth/me` | Current user, or 401 |
 | POST | `/api/auth/logout` | Revoke the session and clear the cookie |
 
+### Users API (admin only)
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/users` | Paginated list of users; filters `?role=admin\|operator` and `?is_active=true\|false`; removed users are never listed |
+
 Optional settings in `.env`: `APP_ENV` (`development`, `test` or `production`),
 `CORS_ORIGINS`, `SESSION_COOKIE_SECURE` (set `true` behind HTTPS), `SESSION_HOURS`.
 See `.env.example`.

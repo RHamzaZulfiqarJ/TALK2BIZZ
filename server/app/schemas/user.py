@@ -1,9 +1,13 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 # API field names match the database column names (docs/conventions.md).
+
+# Must match app.models.values.USER_ROLES (checked in tests/test_users.py).
+UserRole = Literal["admin", "operator"]
 
 
 # Data required for user registration
@@ -26,7 +30,7 @@ class UserResponse(BaseModel):
     first_name: str
     last_name: str
     email: EmailStr
-    role: str
+    role: UserRole
     is_active: bool
     created_at: datetime
     updated_at: datetime

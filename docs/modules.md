@@ -33,7 +33,7 @@ The flow v1 must demonstrate, using only the browser:
 | # | Module | Tables | Frontend | Sub-modules | Status |
 |---|---|---|---|---|---|
 | M1 | Foundation | none | API client, shared UI pieces | 9 | **Done** 2026-12-16 |
-| M2 | Auth & users | `users`, `user_sessions` | Login, Register, Settings → Users | 6 (+1 blocked) | Auth done; 0/6 |
+| M2 | Auth & users | `users`, `user_sessions` | Login, Register, Settings → Users | 6 (+1 blocked) | Auth done; 1/6 |
 | M3 | Agent configs | `agent_configs` | Settings → Agent configs | 6 | 0/6 |
 | M4 | Leads & contacts | `businesses`, `contacts`, `lead_status_history` | Leads list, Lead detail | 10 | 0/10 |
 | M5 | Lead discovery | `business_searches`, `search_results` | Discover | 5 | 0/5 |
@@ -130,7 +130,7 @@ Already done before M1: register, login, me, logout.
 
 | ID | Sub-module | Layer | Delivers | Status |
 |---|---|---|---|---|
-| M2.1 | List users | Server | `GET /api/users` (admin): paginated, filter by `role` and `is_active`, excludes soft-deleted users | Not started |
+| M2.1 | List users | Server | `GET /api/users` (admin): paginated, filter by `role` and `is_active`, excludes soft-deleted users | **Done** 2026-12-23 |
 | M2.2 | Change role and active state | Server | `PATCH /api/users/{id}` (admin): `role`, `is_active`. Refuses to change your own role or active state, and refuses to leave no active admin. Deactivating revokes the user's session | Not started |
 | M2.3 | Remove a user | Server | `DELETE /api/users/{id}` (admin): soft delete (`deleted_at`), session revoked, same guards as M2.2; the email stays taken | Not started |
 | M2.4 | Settings tabs | Client | `lib/api/users.ts`; Settings page split into tabs: Users, Agent configs, Compliance (system status stays on top) | Not started |
