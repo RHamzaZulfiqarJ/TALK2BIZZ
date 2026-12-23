@@ -8,7 +8,7 @@ import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from app.controllers.users import update_user
+from app.controllers.users import remove_user, update_user
 from app.core.security import hash_password
 from app.main import app as fastapi_app
 from app.models.user import User
@@ -244,3 +244,94 @@ def test_change_user_validates_the_body(client, db_session):
     assert patch(client, op).status_code == 422                          # nothing to change
     assert patch(client, op, role="owner").status_code == 422            # unknown role
     assert patch(client, op, email="new@example.com").status_code == 422  # not editable here
+
+
+# ---------- M2.3 remove a user (rule R11) ----------
+
+def remove(client, user):
+    return client.delete(f"/api/users/{user.id}")
+
+
+def test_r11_removed_user_is_hidden_signed_out_and_cannot_sign_in(client, db_session):
+    add_user(db_session, "admin@example.com", role="admin")
+    op = add_user(db_session, "op@example.com", minutes=1)
+    with TestClient(fastapi_app, base_url="http://localhost") as op_client:
+        sign_in(op_client, "op@example.com")
+        sign_in(client, "admin@example.com")
+
+        response = remove(client, op)
+
+        assert response.status_code == 204 and response.content == b""
+        assert op_client.get("/api/auth/me").status_code == 401
+        assert op_client.post("/api/auth/login", json={"email": "op@example.com", "password": PASSWORD}).status_code == 401
+    assert emails(client.get("/api/users")) == ["admin@example.com"]
+    session = db_session.query(UserSession).filter(UserSession.user_id == op.id).one()
+    assert session.revoked_at is not None
+
+
+def test_removal_keeps_the_record_and_the_email_taken(client, db_session):
+    add_user(db_session, "admin@example.com", role="admin")
+    op = add_user(db_session, "op@example.com", minutes=1)
+    sign_in(client, "admin@example.com")
+    remove(client, op)
+
+    db_session.refresh(op)
+    assert op.deleted_at is not None  # soft delete: the row is still there
+    response = client.post("/api/auth/register", json={
+        "first_name": "New", "last_name": "Person", "email": "OP@example.com", "password": PASSWORD,
+    })
+    assert response.status_code == 409
+
+
+def test_r11_admin_cannot_remove_own_account(client, db_session):
+    admin = add_user(db_session, "admin@example.com", role="admin")
+    add_user(db_session, "admin2@example.com", role="admin", minutes=1)
+    sign_in(client, "admin@example.com")
+
+    response = remove(client, admin)
+
+    assert response.status_code == 403
+    assert response.json() == {"detail": "You cannot remove your own account."}
+    db_session.refresh(admin)
+    assert admin.deleted_at is None
+
+
+def test_r11_last_active_admin_cannot_be_removed(db_session):
+    """As in M2.2, the API always has another admin acting, so check the controller."""
+    only_admin = add_user(db_session, "admin@example.com", role="admin")
+    actor = add_user(db_session, "op@example.com", minutes=1)
+
+    with pytest.raises(HTTPException) as error:
+        remove_user(db_session, actor, only_admin.id)
+
+    assert error.value.status_code == 409
+    db_session.refresh(only_admin)
+    assert only_admin.deleted_at is None
+
+
+def test_another_admin_can_be_removed_while_one_remains(client, db_session):
+    add_user(db_session, "admin@example.com", role="admin")
+    other = add_user(db_session, "admin2@example.com", role="admin", minutes=1)
+    sign_in(client, "admin@example.com")
+
+    assert remove(client, other).status_code == 204
+
+
+def test_remove_user_refuses_operators(client, db_session):
+    target = add_user(db_session, "op2@example.com", minutes=1)
+    add_user(db_session, "op@example.com", minutes=2)
+    sign_in(client, "op@example.com")
+
+    assert remove(client, target).status_code == 403
+    db_session.refresh(target)
+    assert target.deleted_at is None
+
+
+def test_remove_user_returns_404_for_unknown_or_already_removed_users(client, db_session):
+    add_user(db_session, "admin@example.com", role="admin")
+    op = add_user(db_session, "op@example.com", minutes=1)
+    sign_in(client, "admin@example.com")
+
+    assert remove(client, op).status_code == 204
+    assert remove(client, op).status_code == 404
+    assert client.delete(f"/api/users/{uuid.uuid4()}").status_code == 404

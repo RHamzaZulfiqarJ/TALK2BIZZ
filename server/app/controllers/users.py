@@ -77,3 +77,22 @@ def update_user(db: Session, actor: User, user_id: uuid.UUID, changes: UserUpdat
     db.commit()
     db.refresh(user)
     return user
+
+
+def remove_user(db: Session, actor: User, user_id: uuid.UUID) -> None:
+    """Remove a user (M2.3): soft delete, so records they created keep their history.
+
+    The row stays with `deleted_at` set: the user disappears from lists, cannot sign
+    in, and their email stays taken (registration refuses it).
+    """
+    user = get_live_user(db, user_id)
+
+    if user.id == actor.id:
+        raise HTTPException(status_code=403, detail="You cannot remove your own account.")
+
+    if user.role == "admin" and user.is_active:
+        ensure_another_active_admin(db, user)
+
+    user.deleted_at = datetime.now(timezone.utc)
+    revoke_sessions(db, user)
+    db.commit()

@@ -105,6 +105,7 @@ The same check is shown in the app under **Settings → System status**.
 |---|---|---|
 | GET | `/api/users` | Paginated list of users; filters `?role=admin\|operator` and `?is_active=true\|false`; removed users are never listed |
 | PATCH | `/api/users/{id}` | Change `role` and/or `is_active`. Not allowed on your own account; at least one active admin must remain; deactivating signs the user out |
+| DELETE | `/api/users/{id}` | Remove a user (soft delete): hidden from lists, signed out, cannot sign in, email stays taken. Not allowed on your own account or the last active admin. Returns 204 |
 
 Optional settings in `.env`: `APP_ENV` (`development`, `test` or `production`),
 `CORS_ORIGINS`, `SESSION_COOKIE_SECURE` (set `true` behind HTTPS), `SESSION_HOURS`.
