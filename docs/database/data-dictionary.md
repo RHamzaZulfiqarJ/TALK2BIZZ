@@ -143,6 +143,7 @@ same transaction (rule R6).
 | R8 | Call audio is stored (`recording_uri`) only when the caller was told and agreed (`recording_consent_confirmed`) | Calling service | FR-C4 |
 | R9 | Extraction fields not stated on the call are the string `"unknown"`, never guessed. `confirmed_fields` is written only by a human | Extractor + API | FR-E4 |
 | R10 | Callbacks are `follow_ups` with `type = callback`; only agreed appointments are `meetings` | Service layer | Proposal |
+| R11 | The workspace always keeps at least one active admin. Admins cannot change their own role or active state. Deactivating a user ends their session at once; reactivating does not bring the old session back | `app/controllers/users.py` (locks the active admin rows while checking, so two simultaneous demotions cannot both succeed) | NFR-8 |
 
 ## Deleting rows
 

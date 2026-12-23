@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 # API field names match the database column names (docs/conventions.md).
 
@@ -36,6 +36,20 @@ class UserResponse(BaseModel):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# Admin changes to another user (M2.2). Names and email are not editable here.
+class UserUpdate(BaseModel):
+    role: UserRole | None = None
+    is_active: bool | None = None
+
+    model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="after")
+    def at_least_one_field(self):
+        if self.role is None and self.is_active is None:
+            raise ValueError("Send role, is_active, or both.")
+        return self
 
 
 class LoginResponse(BaseModel):

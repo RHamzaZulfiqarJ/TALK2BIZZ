@@ -1,8 +1,14 @@
-"""M2 Users: user management for admins (docs/modules.md)."""
+"""M2 Users: user management for admins (docs/modules.md, rule R11)."""
 
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import HTTPException
 from sqlalchemy.orm import Query, Session
 
 from app.models.user import User
+from app.models.user_session import UserSession
+from app.schemas.user import UserUpdate
 
 
 def list_users_query(db: Session, role: str | None = None, is_active: bool | None = None) -> Query:
@@ -14,3 +20,60 @@ def list_users_query(db: Session, role: str | None = None, is_active: bool | Non
         query = query.filter(User.is_active.is_(is_active))
     # Stable order so pages never overlap.
     return query.order_by(User.created_at, User.id)
+
+
+def get_live_user(db: Session, user_id: uuid.UUID) -> User:
+    """A user that has not been removed, or 404."""
+    user = db.query(User).filter(User.id == user_id, User.deleted_at.is_(None)).first()
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found.")
+    return user
+
+
+def ensure_another_active_admin(db: Session, user: User) -> None:
+    """Rule R11: the workspace always keeps at least one active admin.
+
+    The active admins are locked (SELECT ... FOR UPDATE on PostgreSQL), so two admins
+    demoting each other at the same moment cannot both succeed.
+    """
+    admins = (
+        db.query(User.id)
+        .filter(User.role == "admin", User.is_active.is_(True), User.deleted_at.is_(None))
+        .with_for_update()
+        .all()
+    )
+    if not any(admin_id != user.id for (admin_id,) in admins):
+        raise HTTPException(status_code=409, detail="At least one active admin is required.")
+
+
+def revoke_sessions(db: Session, user: User) -> None:
+    """End the user's session now (they are signed out on their next request)."""
+    db.query(UserSession).filter(
+        UserSession.user_id == user.id, UserSession.revoked_at.is_(None)
+    ).update({UserSession.revoked_at: datetime.now(timezone.utc)}, synchronize_session=False)
+
+
+def update_user(db: Session, actor: User, user_id: uuid.UUID, changes: UserUpdate) -> User:
+    """Change another user's role and/or active state (M2.2)."""
+    user = get_live_user(db, user_id)
+
+    new_role = changes.role if changes.role is not None else user.role
+    new_active = changes.is_active if changes.is_active is not None else user.is_active
+    if new_role == user.role and new_active == user.is_active:
+        return user  # nothing to change
+
+    if user.id == actor.id:
+        raise HTTPException(status_code=403, detail="You cannot change your own role or active state.")
+
+    losing_admin = user.role == "admin" and user.is_active and (new_role != "admin" or not new_active)
+    if losing_admin:
+        ensure_another_active_admin(db, user)
+
+    user.role = new_role
+    user.is_active = new_active
+    if not new_active:
+        revoke_sessions(db, user)
+
+    db.commit()
+    db.refresh(user)
+    return user

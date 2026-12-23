@@ -104,6 +104,7 @@ The same check is shown in the app under **Settings → System status**.
 | Method | Path | Description |
 |---|---|---|
 | GET | `/api/users` | Paginated list of users; filters `?role=admin\|operator` and `?is_active=true\|false`; removed users are never listed |
+| PATCH | `/api/users/{id}` | Change `role` and/or `is_active`. Not allowed on your own account; at least one active admin must remain; deactivating signs the user out |
 
 Optional settings in `.env`: `APP_ENV` (`development`, `test` or `production`),
 `CORS_ORIGINS`, `SESSION_COOKIE_SECURE` (set `true` behind HTTPS), `SESSION_HOURS`.
