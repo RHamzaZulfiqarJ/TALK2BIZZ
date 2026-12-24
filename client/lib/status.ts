@@ -55,6 +55,10 @@ const TONES: Record<string, Tone> = {
   // users.role
   admin: "info",
   operator: "neutral",
+
+  // users.is_active (shown as a status)
+  active: "success",
+  deactivated: "muted",
 };
 
 /** Words that keep their own capitalisation in labels. */
