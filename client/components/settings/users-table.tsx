@@ -3,9 +3,12 @@
 import { useState } from "react";
 
 import { useSession } from "@/components/auth/SessionProvider";
+import { actionCopy, runAction, UserActionsMenu, type UserAction } from "@/components/settings/user-actions";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Segmented } from "@/components/ui/segmented";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { useToast } from "@/components/ui/toast";
 import { usersApi, type User, type UserListQuery } from "@/lib/api";
 import { formatDate, initials } from "@/lib/format";
 import { useApi } from "@/lib/hooks/use-api";
@@ -27,7 +30,10 @@ const STATE_OPTIONS: { value: StateFilter; label: string }[] = [
   { value: "deactivated", label: "Deactivated" },
 ];
 
-/** Settings → Users: everyone who can sign in, with role and status filters (admin only). */
+/**
+ * Settings → Users: everyone who can sign in, with role and status filters,
+ * and per-row actions behind a confirmation (admin only; never on your own row).
+ */
 export function UsersTable() {
   const { user: me } = useSession();
   const [role, setRole] = useState<RoleFilter>("all");
@@ -41,6 +47,32 @@ export function UsersTable() {
     is_active: state === "all" ? undefined : state === "active",
   };
   const users = useApi((signal) => usersApi.list(query, signal), [page, role, state]);
+
+  const toast = useToast();
+  // `pending` keeps the last action so the dialog text stays put while it closes.
+  const [pending, setPending] = useState<{ action: UserAction; user: User } | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const copy = pending ? actionCopy(pending.action, pending.user) : null;
+
+  function choose(action: UserAction, user: User) {
+    setPending({ action, user });
+    setDialogOpen(true);
+  }
+
+  async function confirmAction() {
+    if (!pending) return;
+    try {
+      await runAction(pending.action, pending.user);
+    } catch (error) {
+      users.reload(); // the user may have changed elsewhere; show the current list
+      throw error; // ConfirmDialog shows the message and stays open
+    }
+    toast.success(actionCopy(pending.action, pending.user).done);
+    // The row may leave this page (removed, or no longer matching a filter).
+    const lastOnPage = users.data?.items.length === 1 && page > 1;
+    if (lastOnPage) setPage(page - 1);
+    else users.reload();
+  }
 
   const filtered = role !== "all" || state !== "all";
 
@@ -77,6 +109,13 @@ export function UsersTable() {
       header: "Joined",
       className: "text-right",
       cell: (user) => <span className="tabular-nums text-muted-foreground">{formatDate(user.created_at)}</span>,
+    },
+    {
+      key: "actions",
+      header: <span className="sr-only">Actions</span>,
+      className: "w-12 px-2 text-right",
+      cell: (user) =>
+        user.id === me.id ? null : <UserActionsMenu user={user} onSelect={(action) => choose(action, user)} />,
     },
   ];
 
@@ -126,6 +165,16 @@ export function UsersTable() {
             ? { title: "No users match", description: "Try another role or status." }
             : { title: "No users yet", description: "People appear here once they register." }
         }
+      />
+
+      <ConfirmDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        title={copy?.title ?? ""}
+        description={copy?.description}
+        confirmLabel={copy?.confirmLabel}
+        tone={copy?.tone}
+        onConfirm={confirmAction}
       />
     </div>
   );

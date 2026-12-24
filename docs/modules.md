@@ -33,7 +33,7 @@ The flow v1 must demonstrate, using only the browser:
 | # | Module | Tables | Frontend | Sub-modules | Status |
 |---|---|---|---|---|---|
 | M1 | Foundation | none | API client, shared UI pieces | 9 | **Done** 2026-12-16 |
-| M2 | Auth & users | `users`, `user_sessions` | Login, Register, Settings → Users | 6 (+1 blocked) | Auth done; 5/6 (server done) |
+| M2 | Auth & users | `users`, `user_sessions` | Login, Register, Settings → Users | 6 (+1 blocked) | **Done** 2026-12-25 (M2.7 blocked on O-7) |
 | M3 | Agent configs | `agent_configs` | Settings → Agent configs | 6 | 0/6 |
 | M4 | Leads & contacts | `businesses`, `contacts`, `lead_status_history` | Leads list, Lead detail | 10 | 0/10 |
 | M5 | Lead discovery | `business_searches`, `search_results` | Discover | 5 | 0/5 |
@@ -135,7 +135,7 @@ Already done before M1: register, login, me, logout.
 | M2.3 | Remove a user | Server | `DELETE /api/users/{id}` (admin): soft delete (`deleted_at`), session revoked, same guards as M2.2; the email stays taken | **Done** 2026-12-23 |
 | M2.4 | Settings tabs | Client | `lib/api/users.ts`; Settings page split into tabs: Users, Agent configs, Compliance (system status stays on top) | **Done** 2026-12-23 |
 | M2.5 | Users table | Client | Users tab: `DataTable` with name, email, role and active badges, filters, pagination | **Done** 2026-12-24 |
-| M2.6 | User actions | Client | Change role, deactivate/reactivate and remove, each through `ConfirmDialog` with toasts; actions hidden from operators and for your own row | Not started |
+| M2.6 | User actions | Client | Change role, deactivate/reactivate and remove, each through `ConfirmDialog` with toasts; actions hidden from operators and for your own row | **Done** 2026-12-25 |
 | M2.7 | Registration policy | Both | Restrict who can create accounts and end the "every account is an admin" rule (D-005) | *Blocked*: open decision O-7 |
 
 ### M3 Agent configs
