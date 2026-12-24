@@ -4,10 +4,13 @@
  *   types.ts   - shared types (Page, User, ...)
  *   health.ts  - GET /api/health
  *   auth.ts    - M2 Auth
+ *   users.ts   - M2 user management (admin only)
  * Add `<module>.ts` for each new module and re-export it here.
  */
 
 export * from "./client";
 export * from "./types";
 export * as authApi from "./auth";
+export * as usersApi from "./users";
+export type { UserChanges, UserListQuery } from "./users";
 export * from "./health";

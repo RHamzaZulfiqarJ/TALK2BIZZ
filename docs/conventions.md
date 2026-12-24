@@ -77,7 +77,8 @@ Rules for the database, API and code. If you need to break one, log the reason i
   No hard-coded hex colours: they break dark mode.
 - Fonts: Geist Sans for text, Geist Mono for IDs, numbers, timers and small labels.
 - Building blocks: `Card`/`CardHeader`/`CardContent`/`StatCard`, `DataTable`,
-  `Segmented` (filter tabs), `StatusBadge`, `Button`/`buttonVariants`, `FormField`.
+  `Segmented` (filter tabs), `Tabs` (page sections; keep the open tab in the URL
+  as `?tab=`), `StatusBadge`, `Button`/`buttonVariants`, `FormField`.
   Page titles come from the navigation list in `app/(dashboard)/layout.tsx`.
 - Motion is subtle and short: `animate-fade-up` / `animate-fade-in` for content that
   appears, `Reveal` for landing sections, colour/transform transitions on hover.

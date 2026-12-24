@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { Database, RefreshCw, Server, Settings2, ShieldCheck, SlidersHorizontal, Users } from "lucide-react";
+import { Suspense, type ReactNode } from "react";
+import { Database, RefreshCw, Server, Settings2 } from "lucide-react";
 
 import { useSession } from "@/components/auth/SessionProvider";
+import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -12,12 +13,6 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { getHealth } from "@/lib/api";
 import { useApi } from "@/lib/hooks/use-api";
 import { cn } from "@/lib/utils";
-
-const UPCOMING = [
-  { title: "Users", module: "M2", text: "Accounts, roles and deactivation.", icon: <Users /> },
-  { title: "Agent settings", module: "M3", text: "Persona, offer, price range, discount limit and opening notice.", icon: <SlidersHorizontal /> },
-  { title: "Compliance", module: "M13", text: "Do-not-call list and how long call data is kept.", icon: <ShieldCheck /> },
-];
 
 export default function SettingsPage() {
   const { user } = useSession();
@@ -67,21 +62,9 @@ export default function SettingsPage() {
         <CardHeader title="Appearance" description="Light, dark, or follow your system setting." action={<ThemeToggle />} />
       </Card>
 
-      <section className="grid gap-4 md:grid-cols-3">
-        {UPCOMING.map((item) => (
-          <Card key={item.title} className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="flex size-8 items-center justify-center rounded-md border text-muted-foreground [&_svg]:size-4" aria-hidden>
-                {item.icon}
-              </span>
-              <span className="rounded-full border px-2 py-0.5 font-mono text-[11px] text-muted-foreground">{item.module}</span>
-            </div>
-            <p className="mt-4 text-sm font-medium">{item.title}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{item.text}</p>
-            <p className="mt-4 text-xs text-muted-foreground">Coming in module {item.module}.</p>
-          </Card>
-        ))}
-      </section>
+      <Suspense fallback={<LoadingState label="Loading settings..." />}>
+        <SettingsTabs />
+      </Suspense>
 
       <p className="text-xs text-muted-foreground">
         Signed in as <span className="font-medium text-foreground">{user.email}</span> ({user.role}).
