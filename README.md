@@ -107,6 +107,13 @@ The same check is shown in the app under **Settings → System status**.
 | PATCH | `/api/users/{id}` | Change `role` and/or `is_active`. Not allowed on your own account; at least one active admin must remain; deactivating signs the user out |
 | DELETE | `/api/users/{id}` | Remove a user (soft delete): hidden from lists, signed out, cannot sign in, email stays taken. Not allowed on your own account or the last active admin. Returns 204 |
 
+### Agent configs API (any signed-in user can read)
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/agent-configs` | Paginated list: the latest version of each config, by name. `?all_versions=true` includes older versions (newest first); `?name=` narrows to one config |
+| GET | `/api/agent-configs/{id}` | One config version, including older ones (calls keep pointing to the version they used) |
+
 Optional settings in `.env`: `APP_ENV` (`development`, `test` or `production`),
 `CORS_ORIGINS`, `SESSION_COOKIE_SECURE` (set `true` behind HTTPS), `SESSION_HOURS`.
 See `.env.example`.
