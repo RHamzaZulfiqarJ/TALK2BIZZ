@@ -7,6 +7,8 @@ from sqlalchemy import and_, func
 from sqlalchemy.orm import Query, Session
 
 from app.models.agent_config import AgentConfig
+from app.models.user import User
+from app.schemas.agent_config import AgentConfigCreate
 
 
 def list_configs_query(db: Session, *, all_versions: bool = False, name: str | None = None) -> Query:
@@ -38,4 +40,24 @@ def get_config(db: Session, config_id: uuid.UUID) -> AgentConfig:
     config = db.get(AgentConfig, config_id)
     if config is None:
         raise HTTPException(status_code=404, detail="Agent config not found.")
+    return config
+
+
+def name_taken(db: Session, name: str) -> bool:
+    """Names are compared without regard to case, so "Default" and "default" cannot both exist."""
+    return db.query(AgentConfig.id).filter(func.lower(AgentConfig.name) == name.lower()).first() is not None
+
+
+def create_config(db: Session, admin: User, data: AgentConfigCreate) -> AgentConfig:
+    """Create version 1 of a new config (M3.2). Later versions come from M3.3."""
+    if name_taken(db, data.name):
+        raise HTTPException(
+            status_code=409,
+            detail=f'A config named "{data.name}" already exists. Create a new version of it instead.',
+        )
+
+    config = AgentConfig(**data.model_dump(), version=1, created_by=admin.id)
+    db.add(config)
+    db.commit()
+    db.refresh(config)
     return config

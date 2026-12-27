@@ -1,7 +1,9 @@
-"""M3 Agent configs (docs/modules.md, M3.1)."""
+"""M3 Agent configs (docs/modules.md, M3.1-M3.2)."""
 
 import uuid
 from datetime import timedelta
+
+import pytest
 
 from app.models.agent_config import AgentConfig
 from tests.helpers import T0, add_user, sign_in
@@ -161,3 +163,139 @@ def test_unknown_config_is_404(client, db_session):
 
     assert client.get(f"/api/agent-configs/{uuid.uuid4()}").status_code == 404
     assert client.get("/api/agent-configs/not-a-uuid").status_code == 422
+
+
+# ---------- M3.2 create a config ----------
+
+def new_config(**overrides):
+    body = {
+        "name": "premium",
+        "persona_name": "Sara",
+        "organisation_name": "TALK2BIZZ",
+        "offering_summary": "Websites for local shops.",
+        "disclosure_text": "Main TALK2BIZZ ki taraf se AI assistant bol rahi hoon.",
+        "min_price_pkr": 30000,
+        "max_price_pkr": 90000,
+        "max_discount_pct": 12.5,
+        "script_goals": "Book a meeting.",
+    }
+    body.update(overrides)
+    return body
+
+
+def signed_in_admin(client, db):
+    user = add_user(db, "admin@example.com", role="admin")
+    sign_in(client, "admin@example.com")
+    return user
+
+
+def field_error(response, field):
+    """The message FastAPI gives for one body field, or None."""
+    for issue in response.json()["detail"]:
+        if issue["loc"][-1] == field:
+            return issue["msg"]
+    return None
+
+
+def test_creating_a_config_requires_sign_in(client):
+    assert client.post("/api/agent-configs", json=new_config()).status_code == 401
+
+
+def test_operators_cannot_create_configs(client, db_session):
+    signed_in_operator(client, db_session)
+
+    assert client.post("/api/agent-configs", json=new_config()).status_code == 403
+
+
+def test_admin_creates_version_1(client, db_session):
+    admin = signed_in_admin(client, db_session)
+
+    response = client.post("/api/agent-configs", json=new_config())
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["version"] == 1
+    assert body["created_by"] == str(admin.id)
+    assert body["is_active"] is True
+    assert body["max_discount_pct"] == 12.5
+    assert client.get(f"/api/agent-configs/{body['id']}").json() == body
+    assert [(item["name"], item["version"]) for item in client.get("/api/agent-configs").json()["items"]] == [("premium", 1)]
+
+
+def test_defaults_and_trimming(client, db_session):
+    signed_in_admin(client, db_session)
+    body = new_config(name="  basic  ", script_goals="   ")
+    del body["max_discount_pct"]
+
+    created = client.post("/api/agent-configs", json=body).json()
+
+    assert created["name"] == "basic"
+    assert created["script_goals"] is None
+    assert created["max_discount_pct"] == 0
+
+
+def test_name_must_be_new_ignoring_case(client, db_session):
+    admin = signed_in_admin(client, db_session)
+    add_config(db_session, admin, "Premium", 1)
+
+    response = client.post("/api/agent-configs", json=new_config(name="premium"))
+
+    assert response.status_code == 409
+    assert "new version" in response.json()["detail"]
+
+
+def test_maximum_price_below_minimum_is_rejected_on_that_field(client, db_session):
+    signed_in_admin(client, db_session)
+
+    response = client.post("/api/agent-configs", json=new_config(min_price_pkr=50000, max_price_pkr=40000))
+
+    assert response.status_code == 422
+    assert field_error(response, "max_price_pkr") == "The maximum price must be at least the minimum price."
+
+
+def test_equal_prices_are_allowed(client, db_session):
+    signed_in_admin(client, db_session)
+
+    assert client.post("/api/agent-configs", json=new_config(min_price_pkr=50000, max_price_pkr=50000)).status_code == 201
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("min_price_pkr", -1),
+        ("max_price_pkr", -5),
+        ("max_discount_pct", -0.5),
+        ("max_discount_pct", 100.01),
+        ("max_discount_pct", 12.345),
+        ("disclosure_text", "   "),
+        ("offering_summary", ""),
+        ("persona_name", ""),
+        ("name", "x" * 101),
+    ],
+)
+def test_invalid_values_are_rejected_on_their_field(client, db_session, field, value):
+    signed_in_admin(client, db_session)
+
+    response = client.post("/api/agent-configs", json=new_config(**{field: value}))
+
+    assert response.status_code == 422
+    assert field_error(response, field)
+
+
+@pytest.mark.parametrize("discount", [0, 100, 33.33])
+def test_discount_limits_are_inclusive(client, db_session, discount):
+    signed_in_admin(client, db_session)
+
+    response = client.post("/api/agent-configs", json=new_config(max_discount_pct=discount))
+
+    assert response.status_code == 201
+    assert response.json()["max_discount_pct"] == discount
+
+
+@pytest.mark.parametrize("field", ["version", "created_by", "id"])
+def test_server_controlled_fields_cannot_be_sent(client, db_session, field):
+    signed_in_admin(client, db_session)
+
+    response = client.post("/api/agent-configs", json=new_config(**{field: 7}))
+
+    assert response.status_code == 422

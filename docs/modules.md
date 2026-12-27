@@ -40,7 +40,7 @@ The flow v1 must demonstrate, using only the browser:
 |---|---|---|---|---|---|
 | M1 | Foundation | none | API client, shared UI pieces | 9 | **Done** 2026-12-16 |
 | M2 | Auth & users | `users`, `user_sessions` | Login, Register, Settings → Users | 6 (+1 blocked) | **Done** 2026-12-25 (M2.7 blocked on O-7) |
-| M3 | Agent configs | `agent_configs` | Settings → Agent configs | 6 | 1/6 |
+| M3 | Agent configs | `agent_configs` | Settings → Agent configs | 6 | 2/6 |
 | M4 | Leads & contacts | `businesses`, `contacts`, `lead_status_history` | Leads list, Lead detail | 10 | 0/10 |
 | M5 | Lead discovery | `business_searches`, `search_results` | Discover | 5 | 0/5 |
 | M6 | Business analysis | `business_analyses` | Analysis panel on Lead detail | 5 | 0/5 |
@@ -151,7 +151,7 @@ Already done before M1: register, login, me, logout.
 | ID | Sub-module | Layer | Delivers | Status |
 |---|---|---|---|---|
 | M3.1 | List and view configs | Server | `GET /api/agent-configs` (latest version of each name; `?all_versions=true` for history) and `GET /api/agent-configs/{id}`; readable by every signed-in user (operators choose a config in M7), optional `?name=` | **Done** 2026-12-25 |
-| M3.2 | Create a config | Server | `POST /api/agent-configs` (admin): creates version 1; validates the price range and discount (clear messages before the database checks) | Not started |
+| M3.2 | Create a config | Server | `POST /api/agent-configs` (admin): creates version 1; validates the price range and discount (clear messages before the database checks); names unique ignoring case | **Done** 2026-12-27 |
 | M3.3 | New version and activation | Server | `POST /api/agent-configs/{id}/versions` (admin): copies the config with the submitted changes as the next version (R5); `PATCH /api/agent-configs/{id}` changes only `is_active` | Not started |
 | M3.4 | Configs list | Client | `lib/api/agent-configs.ts`; Settings → Agent configs tab: name, version, price range, discount, active badge | Not started |
 | M3.5 | Create form | Client | Form for a new config (admin), with field errors from the API | Not started |

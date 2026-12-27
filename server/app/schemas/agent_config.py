@@ -1,7 +1,16 @@
 import uuid
 from datetime import datetime
+from decimal import Decimal
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationInfo, field_validator
+from pydantic_core import PydanticCustomError
+
+# Text fields are trimmed; a field of only spaces counts as empty.
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+OrganisationName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+LongText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+OptionalText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)]
 
 
 class AgentConfigResponse(BaseModel):
@@ -24,3 +33,38 @@ class AgentConfigResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class AgentConfigCreate(BaseModel):
+    """Body for POST /api/agent-configs (M3.2). The server sets `version` (1) and `created_by`.
+
+    The checks mirror the database rules on agent_configs so the client gets a
+    message on the right field instead of a 409 from the database.
+    """
+
+    name: Name
+    persona_name: Name
+    organisation_name: OrganisationName
+    offering_summary: LongText
+    # The AI notice spoken before any pitch (FR-C1, rule R3).
+    disclosure_text: LongText
+    min_price_pkr: int = Field(ge=0)
+    max_price_pkr: int = Field(ge=0)
+    max_discount_pct: Decimal = Field(default=Decimal(0), ge=0, le=100, max_digits=5, decimal_places=2)
+    script_goals: OptionalText | None = None
+    is_active: bool = True
+
+    model_config = ConfigDict(extra="forbid")
+
+    @field_validator("max_price_pkr")
+    @classmethod
+    def max_not_below_min(cls, value: int, info: ValidationInfo) -> int:
+        minimum = info.data.get("min_price_pkr")
+        if minimum is not None and value < minimum:
+            raise PydanticCustomError("price_range", "The maximum price must be at least the minimum price.")
+        return value
+
+    @field_validator("script_goals")
+    @classmethod
+    def blank_goals_are_none(cls, value: str | None) -> str | None:
+        return value or None
