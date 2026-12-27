@@ -5,7 +5,7 @@ from app.models.mixins import CreatedAtMixin, fk, uuid_pk
 
 
 class AgentConfig(CreatedAtMixin, Base):
-    """Operator settings for calls (FR-O1). Never edited: a change is a new version (R5)."""
+    """Operator settings for calls (FR-O1). A change is a new version; only is_active is updated (R5)."""
 
     __tablename__ = "agent_configs"
     __table_args__ = (

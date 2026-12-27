@@ -114,6 +114,8 @@ The same check is shown in the app under **Settings → System status**.
 | GET | `/api/agent-configs` | Paginated list: the latest version of each config, by name. `?all_versions=true` includes older versions (newest first); `?name=` narrows to one config |
 | GET | `/api/agent-configs/{id}` | One config version, including older ones (calls keep pointing to the version they used) |
 | POST | `/api/agent-configs` | Admin: create a new config as version 1. Names are unique ignoring case (409 if taken). The maximum price must be at least the minimum, prices are not negative, and the discount is 0-100 with up to 2 decimals (422 on the field). Returns 201 |
+| POST | `/api/agent-configs/{id}/versions` | Admin: save changes as the next version. Send only the fields to change; the rest is copied from `{id}`, which can be an older version. The name cannot change. 409 if nothing differs from the latest version. Returns 201 |
+| PATCH | `/api/agent-configs/{id}` | Admin: switch one version on or off with `is_active`; nothing else can be changed |
 
 Optional settings in `.env`: `APP_ENV` (`development`, `test` or `production`),
 `CORS_ORIGINS`, `SESSION_COOKIE_SECURE` (set `true` behind HTTPS), `SESSION_HOURS`.

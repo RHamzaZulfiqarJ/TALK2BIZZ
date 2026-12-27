@@ -68,3 +68,33 @@ class AgentConfigCreate(BaseModel):
     @classmethod
     def blank_goals_are_none(cls, value: str | None) -> str | None:
         return value or None
+
+
+class AgentConfigNewVersion(BaseModel):
+    """Body for POST /api/agent-configs/{id}/versions (M3.3): only the fields to change.
+
+    Fields left out are copied from the config in the URL. The None defaults only
+    mean "not sent": sending null is rejected, except for `script_goals`, where it
+    clears the goals. `name` cannot change, because it links the versions together.
+    The combined result is checked again with AgentConfigCreate.
+    """
+
+    persona_name: Name = None
+    organisation_name: OrganisationName = None
+    offering_summary: LongText = None
+    disclosure_text: LongText = None
+    min_price_pkr: int = Field(default=None, ge=0)
+    max_price_pkr: int = Field(default=None, ge=0)
+    max_discount_pct: Decimal = Field(default=None, ge=0, le=100, max_digits=5, decimal_places=2)
+    script_goals: OptionalText | None = None
+    is_active: bool = True
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class AgentConfigActivation(BaseModel):
+    """Body for PATCH /api/agent-configs/{id} (M3.3): the only change allowed on an existing version."""
+
+    is_active: bool
+
+    model_config = ConfigDict(extra="forbid")

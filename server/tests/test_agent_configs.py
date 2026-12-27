@@ -1,4 +1,4 @@
-"""M3 Agent configs (docs/modules.md, M3.1-M3.2)."""
+"""M3 Agent configs (docs/modules.md, M3.1-M3.3)."""
 
 import uuid
 from datetime import timedelta
@@ -299,3 +299,150 @@ def test_server_controlled_fields_cannot_be_sent(client, db_session, field):
     response = client.post("/api/agent-configs", json=new_config(**{field: 7}))
 
     assert response.status_code == 422
+
+
+# ---------- M3.3 new version and activation (rule R5) ----------
+
+def new_version(client, config, **changes):
+    return client.post(f"/api/agent-configs/{config.id}/versions", json=changes)
+
+
+def test_changing_configs_requires_an_admin(client, db_session):
+    admin = add_user(db_session, "admin@example.com", role="admin")
+    config = add_config(db_session, admin)
+    url = f"/api/agent-configs/{config.id}"
+
+    assert new_version(client, config, persona_name="Sara").status_code == 401
+    assert client.patch(url, json={"is_active": False}).status_code == 401
+
+    signed_in_operator(client, db_session)
+    assert new_version(client, config, persona_name="Sara").status_code == 403
+    assert client.patch(url, json={"is_active": False}).status_code == 403
+
+
+def test_r5_new_version_copies_the_rest_and_keeps_the_old_one(client, db_session):
+    author = add_user(db_session, "author@example.com", role="admin")
+    old = add_config(db_session, author, max_discount_pct=12.5)
+    admin = signed_in_admin(client, db_session)
+    before = client.get(f"/api/agent-configs/{old.id}").json()
+
+    response = new_version(client, old, persona_name="Sara", max_price_pkr=80000)
+
+    assert response.status_code == 201
+    body = response.json()
+    changed = {"id", "version", "persona_name", "max_price_pkr", "created_by", "created_at"}
+    assert {key for key in body if body[key] != before[key]} == changed
+    assert (body["version"], body["persona_name"], body["max_price_pkr"]) == (2, "Sara", 80000)
+    assert body["created_by"] == str(admin.id)
+    assert client.get(f"/api/agent-configs/{old.id}").json() == before
+    assert versions(client.get("/api/agent-configs")) == [("default", 2)]
+
+
+def test_version_number_follows_the_latest_of_the_same_name(client, db_session):
+    admin = signed_in_admin(client, db_session)
+    first = add_config(db_session, admin, "default", 1)
+    add_config(db_session, admin, "default", 2, persona_name="Bilal")
+    add_config(db_session, admin, "premium", 7)
+
+    assert new_version(client, first, persona_name="Sara").json()["version"] == 3
+
+
+def test_an_old_version_can_be_brought_back(client, db_session):
+    admin = signed_in_admin(client, db_session)
+    first = add_config(db_session, admin, "default", 1, persona_name="Ahmed", is_active=False)
+    add_config(db_session, admin, "default", 2, persona_name="Bilal")
+
+    body = new_version(client, first).json()
+
+    assert (body["version"], body["persona_name"], body["is_active"]) == (3, "Ahmed", True)
+
+
+def test_new_version_can_start_inactive(client, db_session):
+    admin = signed_in_admin(client, db_session)
+    config = add_config(db_session, admin)
+
+    assert new_version(client, config, persona_name="Sara", is_active=False).json()["is_active"] is False
+
+
+@pytest.mark.parametrize("changes", [{}, {"persona_name": " Ahmed "}, {"max_discount_pct": 10.0}, {"is_active": False}])
+def test_new_version_must_differ_from_the_latest(client, db_session, changes):
+    admin = signed_in_admin(client, db_session)
+    config = add_config(db_session, admin)
+
+    response = new_version(client, config, **changes)
+
+    assert response.status_code == 409
+    assert "Nothing changed" in response.json()["detail"]
+    assert client.get("/api/agent-configs?all_versions=true").json()["total"] == 1
+
+
+@pytest.mark.parametrize("changes", [{"min_price_pkr": 70000}, {"max_price_pkr": 10000}])
+def test_price_range_is_checked_with_the_copied_price(client, db_session, changes):
+    admin = signed_in_admin(client, db_session)
+    config = add_config(db_session, admin)  # 20000 to 60000
+
+    response = new_version(client, config, **changes)
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "max_price_pkr"]
+    assert field_error(response, "max_price_pkr") == "The maximum price must be at least the minimum price."
+
+
+def test_goals_can_be_cleared(client, db_session):
+    admin = signed_in_admin(client, db_session)
+    config = add_config(db_session, admin)
+
+    response = new_version(client, config, script_goals=None)
+
+    assert response.status_code == 201
+    assert response.json()["script_goals"] is None
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("name", "other"), ("version", 9), ("created_by", 1),
+        ("persona_name", None), ("persona_name", "  "), ("disclosure_text", None), ("disclosure_text", ""),
+        ("min_price_pkr", None), ("min_price_pkr", -1), ("max_discount_pct", 101), ("is_active", None),
+    ],
+)
+def test_new_version_rejects_bad_fields(client, db_session, field, value):
+    admin = signed_in_admin(client, db_session)
+    config = add_config(db_session, admin)
+
+    response = new_version(client, config, **{field: value})
+
+    assert response.status_code == 422
+    assert field_error(response, field)
+
+
+def test_activation_changes_only_that_version(client, db_session):
+    admin = signed_in_admin(client, db_session)
+    first = add_config(db_session, admin, "default", 1)
+    second = add_config(db_session, admin, "default", 2)
+    before = client.get(f"/api/agent-configs/{first.id}").json()
+
+    off = client.patch(f"/api/agent-configs/{first.id}", json={"is_active": False})
+
+    assert off.status_code == 200
+    assert off.json() == {**before, "is_active": False}
+    assert client.get(f"/api/agent-configs/{first.id}").json()["is_active"] is False
+    assert client.get(f"/api/agent-configs/{second.id}").json()["is_active"] is True
+    assert client.patch(f"/api/agent-configs/{first.id}", json={"is_active": True}).json() == before
+
+
+@pytest.mark.parametrize("body", [{}, {"is_active": None}, {"is_active": False, "persona_name": "Sara"}])
+def test_r5_activation_accepts_nothing_else(client, db_session, body):
+    admin = signed_in_admin(client, db_session)
+    config = add_config(db_session, admin)
+
+    assert client.patch(f"/api/agent-configs/{config.id}", json=body).status_code == 422
+    assert client.get(f"/api/agent-configs/{config.id}").json()["is_active"] is True
+
+
+def test_changing_an_unknown_config_is_404(client, db_session):
+    signed_in_admin(client, db_session)
+    url = f"/api/agent-configs/{uuid.uuid4()}"
+
+    assert client.post(f"{url}/versions", json={"persona_name": "Sara"}).status_code == 404
+    assert client.patch(url, json={"is_active": False}).status_code == 404
