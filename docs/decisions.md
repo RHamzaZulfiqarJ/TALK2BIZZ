@@ -29,14 +29,15 @@ supervisor), **Open** (undecided, with who decides).
 | D-016 | 2026-12-16 | Discovery in v1 uses sample data only (fictional businesses in `server/app/data/sample_businesses.json`). Real business-data sources come in later versions | Resolves former open question O-8; cost and terms of use are reviewed when a real source is added |
 | D-017 | 2026-12-16 | Modules are split into 81 small sub-modules ([modules.md](modules.md)). Each sub-module is one branch (`feature/m<module>.<n>-<name>`) and one pull request, and is marked Done in modules.md in that pull request | Steady, reviewable progress; teammates can take independent sub-modules in parallel |
 | D-018 | 2026-12-16 | Row-level security is enabled on every table, with no policies (migration `c9e1f3a5b7d2`). The FastAPI server connects as the table owner and is unaffected; Supabase's REST API roles (`anon`, `authenticated`) see no rows. The app does not use the Supabase API | Before this, any holder of the project's public anon key could read users' emails and password hashes through Supabase's automatic API |
+| D-019 | 2026-12-27 | The AI calling agent will be built later with GPT-Live, a live speech model that listens, replies and speaks in one session. It is not built in v1, not even as a stub: v1 calls are placed by a person and logged in the call console (M8), and the agent is the reserved module M14. Supersedes D-001 (the cascade pipeline) | Decided by the team. The CRM, approvals, call records and follow-ups are built now and do not depend on the agent. **Conflicts with D-002** (supervisor constraint: no hosted voice-agent APIs), so it needs the supervisor's agreement (O-9). Puts P-1 to P-3, O-4 and O-6 on hold. The plan now has 80 v1 sub-modules plus 5 reserved for M14 |
 
 ## Proposed
 
 | ID | Date | Proposal | Reason | Decides |
 |---|---|---|---|---|
-| P-1 | 2026-12-16 | Build the live call loop with untuned open models first; fine-tune afterwards and swap models in | Integration and latency are the biggest risks; the untuned loop is the Baseline A/B system the evaluation needs anyway, and its logs become training data | Team |
-| P-2 | 2026-12-16 | Run the voice agent as a separate Python (GPU) service. The browser streams audio to it over a WebSocket (WebRTC later), and it posts call results to the FastAPI backend | Keeps the latency-critical loop out of the CRM API | Team |
-| P-3 | 2026-12-16 | Use one base LLM with two LoRA adapters: one for replies, one for extraction | One model in GPU memory on an 8 GB card; the two are still measured separately as the SRS requires | Team, after the bake-off |
+| P-1 | 2026-12-16 | Build the live call loop with untuned open models first; fine-tune afterwards and swap models in | Integration and latency are the biggest risks; the untuned loop is the Baseline A/B system the evaluation needs anyway, and its logs become training data | Team (on hold: D-019) |
+| P-2 | 2026-12-16 | Run the voice agent as a separate Python (GPU) service. The browser streams audio to it over a WebSocket (WebRTC later), and it posts call results to the FastAPI backend | Keeps the latency-critical loop out of the CRM API | Team (on hold: D-019) |
+| P-3 | 2026-12-16 | Use one base LLM with two LoRA adapters: one for replies, one for extraction | One model in GPU memory on an 8 GB card; the two are still measured separately as the SRS requires | Team, after the bake-off (on hold: D-019) |
 
 ## Open
 
@@ -45,7 +46,9 @@ supervisor), **Open** (undecided, with who decides).
 | O-1 | What does the agent sell: websites (Context.txt, MVP, complete SRS) or business automation services plus meeting booking (TALK2BIZ proposal)? | Sets the call script, reply-model training dialogues, the `offering_specific` extraction fields and the demo. The database is designed to work for either | Team with supervisor |
 | O-2 | Product name spelling: TALK2BIZ (proposal) or TALK2BIZZ (repository, app) | Report, UI and repository should match | Team |
 | O-3 | Is a browser audio demo enough, or is a SIP/phone connection required? | Decides whether FR-A5 and `calls.channel = 'sip'` are in scope | Supervisor (SRS section 12) |
-| O-4 | Which ASR, LLM and TTS checkpoints win the Phase 0 bake-off? | Fixes the model stack and the GPU memory budget | Team, from bake-off results |
+| O-4 | Which ASR, LLM and TTS checkpoints win the Phase 0 bake-off? | Fixes the model stack and the GPU memory budget | Team, from bake-off results (on hold: D-019) |
 | O-5 | Default retention period for call audio, transcripts and contact data | Sets `retention_until` and the clean-up job | Team with supervisor |
-| O-6 | Which GPU runs the live demo: the 8 GB laptop or a lab/cloud GPU? | ASR, LLM and TTS must fit in memory together (NFR-11) | Team |
+| O-6 | Which GPU runs the live demo: the 8 GB laptop or a lab/cloud GPU? | ASR, LLM and TTS must fit in memory together (NFR-11) | Team (on hold: D-019) |
 | O-7 | Who may create accounts: open registration, invite only, or admin-created users? | Ends the temporary rule in D-005 | Team |
+| O-9 | Does the supervisor accept a hosted model (GPT-Live) for the calling agent, given D-002 (SRS 1.3)? If not, which parts must still be trained by the team (voice, reply model, extractor)? | D-019 depends on it, and it decides what the report evaluates and whether the voice dataset work continues | Supervisor |
+| O-10 | GPT-Live in practice: cost per call minute, where call audio and transcripts are processed and kept, and how the AI notice and consent wording cover a third-party service | Affects the budget, privacy (NFR-7), retention (O-5) and the disclosure text in agent configs | Team, before M14 starts |

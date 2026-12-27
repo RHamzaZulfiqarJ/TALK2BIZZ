@@ -13,6 +13,12 @@ Every AI step sits behind a small interface with a simple stand-in ("stub")
 implementation, so the flow can be demonstrated now and the real models dropped
 in later without changing the modules around them (NFR-10).
 
+**The AI calling agent is reserved for GPT-Live** (decision D-019). It is not
+built in v1, not even as a stub: calls in v1 are placed by a person and logged
+in the call console, so everything around a call (approvals, call records,
+outcomes, requirements, follow-ups) is built and works now. The agent itself is
+module **M14**, kept as a reserved slot until its integration starts.
+
 The flow v1 must demonstrate, using only the browser:
 
 1. An admin sets up an **agent config** (persona, offer, price range, discount limit, AI notice).
@@ -20,9 +26,9 @@ The flow v1 must demonstrate, using only the browser:
 3. Each lead is **analysed** (stub analyser) and the operator **shortlists** or rejects it.
 4. The operator adds a **contact**, records their **consent**, and **requests approval** to call.
 5. An admin **approves** the call.
-6. The operator runs the call in a **call console**: the tester types the caller's words, the
-   stub agent replies by call state, and every turn and timing event is logged.
-   Do-not-contact ends the call; the operator can **take over**.
+6. The operator places the call and logs it in the **call console**: the AI notice is read first,
+   then each turn is typed in as it happens, with timing events. Do-not-contact ends the call.
+   (In a later version the GPT-Live agent (M14) holds the conversation and fills the same records.)
 7. The call ends with an **outcome**; a stub **extractor** fills the requirements form and a human
    **confirms** it.
 8. A **callback** or **meeting** is scheduled; **notifications** tell the right people.
@@ -39,12 +45,13 @@ The flow v1 must demonstrate, using only the browser:
 | M5 | Lead discovery | `business_searches`, `search_results` | Discover | 5 | 0/5 |
 | M6 | Business analysis | `business_analyses` | Analysis panel on Lead detail | 5 | 0/5 |
 | M7 | Call approvals | `call_approvals` | Approvals | 6 | 0/6 |
-| M8 | Calling | `calls`, `call_turns`, `call_events` | Calling (call console) | 9 | 0/9 |
+| M8 | Calling | `calls`, `call_turns`, `call_events` | Calling (call console) | 8 | 0/8 |
 | M9 | Call records & extraction | `call_extractions` (+ reads M8 tables) | Calls list, Call detail | 7 | 0/7 |
 | M10 | Follow-ups & meetings | `follow_ups`, `meetings` | Schedule, panels on Lead detail | 6 | 0/6 |
 | M11 | Notifications | `notifications` | Header bell | 4 | 0/4 |
 | M12 | Overview dashboard | reads all | Overview | 3 | 0/3 |
 | M13 | Compliance & retention | reads `contacts`, `call_approvals`, `calls` | Settings → Compliance | 4 | 0/4 |
+| M14 | Calling agent (GPT-Live) | writes M8 tables through the M8 endpoints | Live agent panel in the call console | 5 | *Reserved* (after v1, D-019) |
 
 ### Milestones
 
@@ -54,8 +61,11 @@ Each milestone ends with a demo of the flow so far.
 |---|---|---|
 | A. CRM core | M1 (done), M2.1-M2.6, M3.1-M3.6, M4.1-M4.10 | Sign in, manage users, create an agent config, add a lead with contacts, move it through statuses with history |
 | B. Lead pipeline | M5.1-M5.5, M6.1-M6.5, M11.1, M7.1-M7.6 | Search → leads → analyse → shortlist → request and approve a call |
-| C. Calls | M8.1-M8.9, M9.1-M9.7 | Run a typed test call to its outcome, then review the transcript, timings and confirmed requirements |
+| C. Calls | M8.1-M8.8, M9.1-M9.7 | Log a test call from the AI notice to its outcome, then review the transcript, timings and confirmed requirements |
 | D. After the call | M10.1-M10.6, M11.2-M11.4, M12.1-M12.3, M13.1-M13.4 | Book a callback or meeting, see notifications and the live overview, show do-not-contact handling |
+
+M14 is not part of any v1 milestone; it starts once GPT-Live access and the
+open questions O-9 and O-10 are settled.
 
 **Suggested order:** the sub-module tables below, top to bottom, with one
 exception: **M11.1** (the notification helper) comes before M7, because approvals
@@ -96,13 +106,11 @@ swapped for the real model without touching controllers or the frontend.
 |---|---|---|---|
 | `DiscoverySource` | M5.1 | Returns matching businesses from the bundled sample file (D-016) | A real business-data source in a later version (D-016) |
 | `BusinessAnalyzer` | M6.1 | Rules: no website → high score, social media only → medium, etc. Fills the analysis fields with fixed text | LLM-based analysis |
-| `ConversationEngine` | M8.1 | Scripted replies per call state; keyword intent detection (`mehnga` → price objection, `dobara call na` → do-not-contact) | LoRA reply model + turn-end detector |
 | `RequirementExtractor` | M9.3 | The SRS keyword baseline: fills schema v1 fields it can match and leaves the rest `"unknown"` | Fine-tuned extractor (kept as the baseline in the evaluation) |
-| Speech (ASR/TTS) | none in v1 | The tester types the caller's words and reads the agent's replies | Separate voice service streaming audio (proposal P-2), using the same call endpoints and events |
+| `CallingAgent` | M14 (reserved) | None: in v1 a person places the call and logs it in the console | GPT-Live (D-019): one live session listens, replies and speaks; its transcript and timing events go through the M8 call endpoints, and the operator can take over |
 
-The stubs for `ConversationEngine` and `RequirementExtractor` are the SRS
-"prompted/keyword baselines" in spirit, so they remain useful as comparison
-points after the real models arrive.
+The `RequirementExtractor` stub is the SRS keyword baseline in spirit, so it
+remains a useful comparison point after a real extractor arrives.
 
 ## Sub-modules
 
@@ -193,30 +201,33 @@ Build **M11.1** first: approvals send the first notifications.
 | M7.1 | Request approval | Server | `POST /api/approvals` `{contact_id, agent_config_id, max_attempts, notes}`: requires a `shortlisted` lead, a `consented` contact that is not do-not-contact, and an active config; creates `pending` and notifies admins (`approval_needed`) | Not started |
 | M7.2 | Decide | Server | `POST /api/approvals/{id}/approve` `{valid_until, max_attempts}`, `/reject` `{reason}`, `/revoke` (admin); approving moves the lead to `approved_for_calling` | Not started |
 | M7.3 | List and expiry | Server | `GET /api/approvals?status=` (paginated); approvals past `valid_until` are saved as `expired` when read | Not started |
-| M7.4 | Do-not-contact revokes | Server | Marking a contact do-not-contact (M4.6, later M8.5) revokes its open approvals (R2) | Not started |
+| M7.4 | Do-not-contact revokes | Server | Marking a contact do-not-contact (M4.6, later M8.4) revokes its open approvals (R2) | Not started |
 | M7.5 | Request from Lead detail | Client | `lib/api/approvals.ts`; "Request call approval" on a contact: choose config, attempts, notes | Not started |
 | M7.6 | Approvals page | Client | Approvals page on real data: Pending / Approved / Closed tabs; approve and reject dialogs (admin); its sample data removed | Not started |
 
 ### M8 Calling
 
+The call lifecycle and its records, independent of who talks. In v1 the
+operator places the call and logs it (`agent_mode = human`); the GPT-Live agent
+(M14) will later use the same endpoints, so nothing here changes when it arrives.
+
 | ID | Sub-module | Layer | Delivers | Status |
 |---|---|---|---|---|
-| M8.1 | Scripted conversation engine | Server | `ConversationEngine` interface in `app/integrations/conversation.py` and the `scripted` stub: next state and reply per call state; keyword intents (price objection, busy, callback, do-not-contact, ...); setting `CONVERSATION_ENGINE=scripted` | Not started |
-| M8.2 | Create a call | Server | `POST /api/calls` `{approval_id, system_variant}`: rule R1 checks, `attempt_number`, approval becomes `used` after the last attempt | Not started |
-| M8.3 | Start a call | Server | `POST /api/calls/{id}/start`: `in_progress`, `call_started` event, first agent turn = the config's `disclosure_text` in state `disclosure` (R3); lead → `contacted` | Not started |
-| M8.4 | Caller turns | Server | `POST /api/calls/{id}/turns` `{text}`: saves the caller turn, asks the engine for the reply, saves the agent turn, logs events with `offset_ms` and `state_changed` | Not started |
-| M8.5 | Call rules | Server | Price/discount check on agent replies (R4: `rule_blocked` event, safe reply, takeover offered); do-not-contact ends the call and applies R2 with `dnc_source_call_id` | Not started |
-| M8.6 | Takeover and end | Server | `POST /api/calls/{id}/takeover` (`agent_mode = human`, operator types agent turns); `POST /api/calls/{id}/end` `{outcome, summary}` | Not started |
-| M8.7 | Call queue | Client | `lib/api/calls.ts`; Calling page on real data: approved contacts ready to call, start button, variant choice; its sample data removed | Not started |
-| M8.8 | Call console | Client | Transcript, current state, typing box for the caller's words, agent replies | Not started |
-| M8.9 | Takeover and outcome | Client | Takeover button, end-call dialog with outcome and summary, rule-blocked warnings | Not started |
+| M8.1 | Create a call | Server | `POST /api/calls` `{approval_id}`: rule R1 checks, `attempt_number`, approval becomes `used` after the last attempt. Calls logged by a person need a `system_variant` value: add one (e.g. `human`) with a migration here | Not started |
+| M8.2 | Start a call | Server | `POST /api/calls/{id}/start`: `in_progress`, `call_started` event, first agent turn = the config's `disclosure_text` in state `disclosure` (R3); lead → `contacted` | Not started |
+| M8.3 | Record turns | Server | `POST /api/calls/{id}/turns` `{speaker, text, state, intent}`: saves a turn with its index and logs events with `offset_ms` (and `state_changed`). The operator uses it in v1; M14 posts the agent's transcript here later | Not started |
+| M8.4 | Call rules | Server | Price/discount check on agent turns and on the call result (R4: `rule_blocked` event); do-not-contact ends the call and applies R2 with `dnc_source_call_id` | Not started |
+| M8.5 | End a call | Server | `POST /api/calls/{id}/end` `{outcome, summary, quoted_price_pkr, discount_pct}`; `POST /api/calls/{id}/fail` `{failure_reason}` for no answer or busy | Not started |
+| M8.6 | Call queue | Client | `lib/api/calls.ts`; Calling page on real data: approved contacts ready to call, start button; its sample data removed | Not started |
+| M8.7 | Call console | Client | AI notice to read out first, transcript, current state, typing box with a caller/agent switch, call timer. A reserved, clearly labelled panel where the GPT-Live agent will appear (M14) | Not started |
+| M8.8 | Outcome | Client | End-call dialog with outcome, summary, quoted price and discount; "no answer" / "busy" buttons; rule-blocked warnings | Not started |
 
 ### M9 Call records & extraction
 
 | ID | Sub-module | Layer | Delivers | Status |
 |---|---|---|---|---|
 | M9.1 | List and view calls | Server | `GET /api/calls` (filter by status, outcome, variant, date; paginated); `GET /api/calls/{id}` with turns and events | Not started |
-| M9.2 | Latency figures | Server | TTFA and barge-in stop time per turn computed from `offset_ms` (data dictionary definitions); empty until audio events exist | Not started |
+| M9.2 | Latency figures | Server | TTFA and barge-in stop time per turn computed from `offset_ms` (data dictionary definitions); empty until the live agent (M14) records audio events | Not started |
 | M9.3 | Keyword extractor | Server | `RequirementExtractor` interface in `app/integrations/extraction.py` and the `keyword` stub (schema v1, unknowns as `"unknown"`); `POST /api/calls/{id}/extractions` | Not started |
 | M9.4 | Confirm requirements | Server | `POST /api/extractions/{id}/confirm` `{confirmed_fields}` (R9); interested outcome → lead `qualified` and a `lead_qualified` notification | Not started |
 | M9.5 | Calls list | Client | Calls page on real data: filters, outcome and variant badges; its sample data removed | Not started |
@@ -260,6 +271,20 @@ Build **M11.1** first: approvals send the first notifications.
 | M13.3 | Retention clean-up | Server | `python -m app.jobs.retention_cleanup`: deletes calls past `retention_until` with their turns, events, extractions and recordings. The default period waits on O-5; the job itself works with per-row dates | Not started |
 | M13.4 | Compliance tab | Client | Settings → Compliance: do-not-contact list, retention settings, when each job last ran | Not started |
 
+### M14 Calling agent (GPT-Live): reserved
+
+Not built in v1 (decision D-019). This slot keeps the agent's place in the plan
+so the rest of the application is built around it. The rows are an outline to
+be refined when the work starts; check O-9 and O-10 first.
+
+| ID | Sub-module | Layer | Delivers | Status |
+|---|---|---|---|---|
+| M14.1 | Agent interface | Server | `CallingAgent` interface in `app/integrations/calling_agent.py` and the GPT-Live implementation: session setup from the call's agent config (persona, offer, price limits, AI notice first) | *Reserved* |
+| M14.2 | Live audio | Both | Browser microphone and speaker connected to the live session (browser demo; phone line depends on O-3) | *Reserved* |
+| M14.3 | Transcript and events | Server | The agent's and caller's turns, state changes and timing events saved through M8.3, so call records and latency figures (M9.2) fill in | *Reserved* |
+| M14.4 | Rules and takeover | Both | R3 and R4 enforced on live replies, do-not-contact ends the call (M8.4); "Take over" hands the call to the operator (`agent_mode = human`) | *Reserved* |
+| M14.5 | Agent panel | Client | The reserved panel in the call console (M8.7) becomes the live agent view: who is speaking, current state, takeover button | *Reserved* |
+
 ## Frontend pages after v1
 
 | Route | Built in |
@@ -268,7 +293,7 @@ Build **M11.1** first: approvals send the first notifications.
 | `/dashboard/discover` | M5.4, M5.5 |
 | `/dashboard/leads`, `/dashboard/leads/[id]` | M4.7-M4.10, M6.4, M6.5 |
 | `/dashboard/approvals` | M7.6 |
-| `/dashboard/calling` | M8.7-M8.9 |
+| `/dashboard/calling` | M8.6-M8.8 (M14.5 later) |
 | `/dashboard/calls`, `/dashboard/calls/[id]` | M9.5-M9.7 |
 | `/dashboard/schedule` | M10.4-M10.6 |
 | `/dashboard/settings` (Users, Agent configs, Compliance) | M2.4-M2.6, M3.4-M3.6, M13.4 |
