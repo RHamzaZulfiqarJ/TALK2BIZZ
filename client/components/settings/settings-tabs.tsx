@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ShieldCheck, SlidersHorizontal, Users } from "lucide-react";
 
+import { AgentConfigsTable } from "@/components/settings/agent-configs-table";
 import { UsersPanel } from "@/components/settings/users-panel";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/states";
@@ -54,12 +55,7 @@ export function SettingsTabs() {
         <UsersPanel />
       </TabsPanel>
       <TabsPanel value="agents">
-        <ComingSoon
-          icon={<SlidersHorizontal className="size-[18px]" aria-hidden />}
-          title="Agent configs"
-          module="M3"
-          text="Persona, offer, price range, discount limit and opening notice for the calling agent."
-        />
+        <AgentConfigsTable />
       </TabsPanel>
       <TabsPanel value="compliance">
         <ComingSoon

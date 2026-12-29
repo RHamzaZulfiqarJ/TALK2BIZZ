@@ -5,6 +5,7 @@
  *   health.ts  - GET /api/health
  *   auth.ts    - M2 Auth
  *   users.ts   - M2 user management (admin only)
+ *   agent-configs.ts - M3 Agent configs
  * Add `<module>.ts` for each new module and re-export it here.
  */
 
@@ -13,4 +14,6 @@ export * from "./types";
 export * as authApi from "./auth";
 export * as usersApi from "./users";
 export type { UserChanges, UserListQuery } from "./users";
+export * as agentConfigsApi from "./agent-configs";
+export type { AgentConfig, AgentConfigListQuery } from "./agent-configs";
 export * from "./health";

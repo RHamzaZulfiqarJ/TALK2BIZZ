@@ -13,3 +13,15 @@ export function formatDate(value: string | null | undefined): string {
 export function initials(first: string, last: string): string {
   return `${first.trim().charAt(0)}${last.trim().charAt(0)}`.toUpperCase() || "?";
 }
+
+const NUMBER = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+/** 20000, 60000 -> "PKR 20,000 - 60,000". One amount when both are equal. */
+export function formatPkrRange(min: number, max: number): string {
+  return min === max ? `PKR ${NUMBER.format(min)}` : `PKR ${NUMBER.format(min)} - ${NUMBER.format(max)}`;
+}
+
+/** 12.5 -> "12.5%" */
+export function formatPercent(value: number): string {
+  return `${NUMBER.format(value)}%`;
+}
