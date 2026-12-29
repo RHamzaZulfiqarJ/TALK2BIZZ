@@ -20,7 +20,6 @@ const COLUMNS = [
     title: "Account",
     links: [
       { label: "Sign in", href: "/login" },
-      { label: "Create account", href: "/register" },
     ],
   },
 ];
@@ -32,14 +31,11 @@ export default function Footer() {
         <Reveal className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-6 py-20 md:flex-row md:items-center">
           <div>
             <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Start with your first search.</h2>
-            <p className="mt-2 text-muted-foreground">Create an account and add your team.</p>
+            <p className="mt-2 text-muted-foreground">Sign in, or ask your workspace admin for an account.</p>
           </div>
           <div className="flex gap-3">
-            <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "h-10 px-5")}>
-              Get started <ArrowRight />
-            </Link>
-            <Link href="/login" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 px-5")}>
-              Sign in
+            <Link href="/login" className={cn(buttonVariants({ size: "lg" }), "h-10 px-5")}>
+              Sign in <ArrowRight />
             </Link>
           </div>
         </Reveal>

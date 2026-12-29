@@ -1,7 +1,7 @@
 from app.schemas.user import (
     LoginResponse,
     MessageResponse,
+    UserCreate,
     UserLogin,
-    UserRegister,
     UserResponse,
 )

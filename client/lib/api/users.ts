@@ -13,6 +13,19 @@ export interface UserChanges {
   is_active?: boolean;
 }
 
+/** Body for POST /api/users. */
+export interface NewUser {
+  first_name: string;
+  last_name: string;
+  email: string;
+  password: string;
+}
+
+/** POST /api/users (admin only): adds an operator. 409 when the email has an account. */
+export function create(input: NewUser) {
+  return api<User>("/api/users", { method: "POST", body: input });
+}
+
 /** GET /api/users (admin only). Removed users are never listed. */
 export function list(query: UserListQuery = {}, signal?: AbortSignal) {
   return api<Page<User>>("/api/users", { query: { ...query }, signal });

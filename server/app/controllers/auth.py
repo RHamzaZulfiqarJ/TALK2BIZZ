@@ -1,53 +1,19 @@
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, Response
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.core.security import (
     clear_session_cookie,
     generate_session_token,
-    hash_password,
     hash_session_token,
     set_session_cookie,
     verify_password,
 )
 from app.models.user import User
 from app.models.user_session import UserSession
-from app.schemas.user import LoginResponse, UserLogin, UserRegister, UserResponse
-
-
-def register_user_controller(user_data: UserRegister, db: Session) -> User:
-    email = str(user_data.email).lower()
-
-    existing_user = db.query(User).filter(User.email == email).first()
-
-    if existing_user:
-        raise HTTPException(
-            status_code=409,
-            detail="Email is already registered."
-        )
-
-    new_user = User(
-        first_name=user_data.first_name.strip(),
-        last_name=user_data.last_name.strip(),
-        email=email,
-        password_hash=hash_password(user_data.password),
-    )
-
-    try:
-        db.add(new_user)
-        db.commit()
-        db.refresh(new_user)
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(
-            status_code=409,
-            detail="Email is already registered."
-        )
-
-    return new_user
+from app.schemas.user import LoginResponse, UserLogin, UserResponse
 
 
 def login_user_controller(

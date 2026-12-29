@@ -19,6 +19,7 @@ from app.routes.auth import router as auth_router
 from app.schemas.user import UserResponse
 from app.seed import SeedRefused, load_sample_businesses, seed
 from tests.conftest import override_get_db
+from tests.helpers import add_user, sign_in as api_sign_in
 
 
 # ---------- a small app with test-only routes ----------
@@ -59,15 +60,9 @@ def test_client():
         yield client
 
 
-def sign_in(client, email="admin@example.com", role="admin", db=None):
-    client.post("/api/auth/register", json={
-        "first_name": "Test", "last_name": "User", "email": email, "password": "password123",
-    })
-    if role != "admin":
-        user = db.query(User).filter(User.email == email).one()
-        user.role = role
-        db.commit()
-    client.post("/api/auth/login", json={"email": email, "password": "password123"})
+def sign_in(client, db, email="admin@example.com", role="admin"):
+    add_user(db, email, role=role)
+    api_sign_in(client, email)
 
 
 # ---------- health ----------
@@ -95,7 +90,7 @@ def test_health_reports_unreachable_database(client):
 # ---------- list format ----------
 
 def test_list_returns_standard_page(test_client, db_session):
-    sign_in(test_client)
+    sign_in(test_client, db_session)
     for i in range(4):
         db_session.add(User(first_name="U", last_name=str(i), email=f"u{i}@example.com", password_hash="x"))
     db_session.commit()
@@ -112,14 +107,14 @@ def test_list_returns_standard_page(test_client, db_session):
 
 
 @pytest.mark.parametrize("params", [{"page": 0}, {"page_size": 0}, {"page_size": MAX_PAGE_SIZE + 1}])
-def test_list_rejects_bad_page_parameters(test_client, params):
-    sign_in(test_client)
+def test_list_rejects_bad_page_parameters(test_client, db_session, params):
+    sign_in(test_client, db_session)
 
     assert test_client.get("/users", params=params).status_code == 422
 
 
-def test_page_past_the_end_is_empty(test_client):
-    sign_in(test_client)
+def test_page_past_the_end_is_empty(test_client, db_session):
+    sign_in(test_client, db_session)
 
     body = test_client.get("/users", params={"page": 9}).json()
 
@@ -128,14 +123,14 @@ def test_page_past_the_end_is_empty(test_client):
 
 # ---------- roles ----------
 
-def test_admin_route_allows_admin(test_client):
-    sign_in(test_client)
+def test_admin_route_allows_admin(test_client, db_session):
+    sign_in(test_client, db_session)
 
     assert test_client.get("/admin-only").json() == {"role": "admin"}
 
 
 def test_admin_route_refuses_operator(test_client, db_session):
-    sign_in(test_client, email="op@example.com", role="operator", db=db_session)
+    sign_in(test_client, db_session, email="op@example.com", role="operator")
 
     response = test_client.get("/admin-only")
 

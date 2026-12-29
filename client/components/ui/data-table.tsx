@@ -63,7 +63,7 @@ export function DataTable<T>({
   return (
     <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
       {body ?? (
-        <div className={cn("overflow-x-auto transition-opacity", loading && "opacity-60")} aria-busy={loading}>
+        <div className={cn("relative overflow-x-auto transition-opacity", loading && "opacity-60")} aria-busy={loading}>
           <table className="w-full min-w-[640px] text-left text-sm">
             <caption className="sr-only">{caption}</caption>
             <thead className="border-b bg-muted/50 text-xs text-muted-foreground">

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
@@ -61,14 +60,7 @@ export default function Login() {
     <AuthShell
       title="Sign in to TALK2BIZZ"
       description="Use the email and password for your workspace."
-      footer={
-        <>
-          New here?{" "}
-          <Link href="/register" className="font-medium text-foreground underline-offset-4 hover:underline">
-            Create an account
-          </Link>
-        </>
-      }
+      footer="Need an account? Ask your workspace admin."
     >
       <form onSubmit={handleLogin} noValidate className="space-y-5">
         <FormField label="Email" htmlFor="email" error={errors.email}>

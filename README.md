@@ -10,7 +10,6 @@ TALK2BIZZ/
 │   ├── app/
 │   │   ├── page.tsx             # Landing page        → /
 │   │   ├── login/               # Sign in             → /login
-│   │   ├── register/            # Create account      → /register
 │   │   └── (dashboard)/         # Signed-in area (guarded by SessionProvider)
 │   │       ├── layout.tsx       # Header, sidebar, session check
 │   │       └── dashboard/       # /dashboard, /dashboard/{discover,leads,approvals,calling,calls}
@@ -94,7 +93,6 @@ The same check is shown in the app under **Settings → System status**.
 
 | Method | Path | Description |
 |---|---|---|
-| POST | `/api/auth/register` | Create an account: `{first_name, last_name, email, password}` |
 | POST | `/api/auth/login` | Sign in with `{email, password}`; sets an httpOnly `session_token` cookie (24 h) |
 | GET | `/api/auth/me` | Current user, or 401 |
 | POST | `/api/auth/logout` | Revoke the session and clear the cookie |
@@ -104,6 +102,7 @@ The same check is shown in the app under **Settings → System status**.
 | Method | Path | Description |
 |---|---|---|
 | GET | `/api/users` | Paginated list of users; filters `?role=admin\|operator` and `?is_active=true\|false`; removed users are never listed |
+| POST | `/api/users` | Add a user: `{first_name, last_name, email, password}`. New accounts are operators; there is no public registration. The first admin comes from `python -m app.seed`. 409 if the email has an account. Returns 201 |
 | PATCH | `/api/users/{id}` | Change `role` and/or `is_active`. Not allowed on your own account; at least one active admin must remain; deactivating signs the user out |
 | DELETE | `/api/users/{id}` | Remove a user (soft delete): hidden from lists, signed out, cannot sign in, email stays taken. Not allowed on your own account or the last active admin. Returns 204 |
 
@@ -141,4 +140,4 @@ only reaches the API when the client and API use the same host name
 - Keep both servers running during development.
 - Create a new Alembic migration after changing a model:
   `alembic revision --autogenerate -m "describe change"`, then `alembic upgrade head`.
-- The dashboard pages other than login/register still show sample data; they are not yet backed by API endpoints.
+- The dashboard pages other than Settings still show sample data; they are not yet backed by API endpoints.

@@ -3,12 +3,12 @@ import uuid
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.controllers.users import list_users_query, remove_user, update_user
+from app.controllers.users import create_user, list_users_query, remove_user, update_user
 from app.core.dependencies import require_admin
 from app.core.pagination import Page, PageParams, paginate
 from app.database import get_db
 from app.models.user import User
-from app.schemas.user import UserResponse, UserRole, UserUpdate
+from app.schemas.user import UserCreate, UserResponse, UserRole, UserUpdate
 
 # Every user-management endpoint is admin only.
 router = APIRouter(dependencies=[Depends(require_admin)])
@@ -23,6 +23,17 @@ def list_users(
 ):
     """List users (M2.1). Removed (soft-deleted) users are never included."""
     return paginate(list_users_query(db, role, is_active), params)
+
+
+@router.post(
+    "",
+    status_code=201,
+    response_model=UserResponse,
+    responses={409: {"description": "The email already has an account"}},
+)
+def add_user(data: UserCreate, db: Session = Depends(get_db)):
+    """Add a user as an operator (M2.7). This is the only way to create an account."""
+    return create_user(db, data)
 
 
 @router.patch(

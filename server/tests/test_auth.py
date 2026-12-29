@@ -6,6 +6,9 @@ Tests tied to an SRS requirement carry its ID in the name (docs/conventions.md).
 import uuid
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
+from app.core.security import hash_password
 from app.models.user import User
 from app.models.user_session import UserSession
 
@@ -17,54 +20,28 @@ USER = {
 }
 
 
-def register(client, **overrides):
-    return client.post("/api/auth/register", json={**USER, **overrides})
+@pytest.fixture()
+def account(db_session):
+    """The account described by USER, stored the way the API stores it."""
+    values = {key: value for key, value in USER.items() if key != "password"}
+    user = User(**{**values, "email": USER["email"].lower()}, password_hash=hash_password(USER["password"]))
+    db_session.add(user)
+    db_session.commit()
+    return user
 
 
 def login(client, email=USER["email"], password=USER["password"]):
     return client.post("/api/auth/login", json={"email": email, "password": password})
 
 
-def test_register_returns_public_fields_only(client):
-    response = register(client)
+def test_nfr8_public_registration_is_closed(client, db_session):
+    response = client.post("/api/auth/register", json=USER)
 
-    assert response.status_code == 201
-    body = response.json()
-    assert uuid.UUID(body["id"])
-    assert body["email"] == "test.user@example.com"
-    assert body["role"] == "admin"
-    assert "password" not in body
-    assert "password_hash" not in body
+    assert response.status_code == 404
+    assert db_session.query(User).count() == 0
 
 
-def test_register_rejects_duplicate_email(client):
-    register(client)
-
-    response = register(client, email="TEST.user@example.com")
-
-    assert response.status_code == 409
-
-
-def test_register_validates_input(client):
-    response = register(client, email="not-an-email", password="short")
-
-    assert response.status_code == 422
-    fields = {issue["loc"][-1] for issue in response.json()["detail"]}
-    assert {"email", "password"} <= fields
-
-
-def test_register_stores_password_as_hash(client, db_session):
-    register(client)
-
-    user = db_session.query(User).one()
-
-    assert user.password_hash != USER["password"]
-    assert user.password_hash.startswith("$argon2")
-
-
-def test_nfr8_login_returns_user_and_sets_http_only_cookie(client):
-    register(client)
-
+def test_nfr8_login_returns_user_and_sets_http_only_cookie(client, account):
     response = login(client)
 
     assert response.status_code == 200
@@ -77,22 +54,18 @@ def test_nfr8_login_returns_user_and_sets_http_only_cookie(client):
     assert "HttpOnly" in cookie
 
 
-def test_nfr8_login_rejects_wrong_password(client):
-    register(client)
-
+def test_nfr8_login_rejects_wrong_password(client, account):
     assert login(client, password="wrong-password").status_code == 401
 
 
-def test_nfr8_login_rejects_inactive_user(client, db_session):
-    register(client)
+def test_nfr8_login_rejects_inactive_user(client, account, db_session):
     db_session.query(User).one().is_active = False
     db_session.commit()
 
     assert login(client).status_code == 403
 
 
-def test_nfr8_login_rejects_deleted_user(client, db_session):
-    register(client)
+def test_nfr8_login_rejects_deleted_user(client, account, db_session):
     db_session.query(User).one().deleted_at = datetime.now(timezone.utc)
     db_session.commit()
 
@@ -103,8 +76,7 @@ def test_nfr8_me_requires_session(client):
     assert client.get("/api/auth/me").status_code == 401
 
 
-def test_nfr8_me_returns_logged_in_user(client):
-    register(client)
+def test_nfr8_me_returns_logged_in_user(client, account):
     login(client)
 
     response = client.get("/api/auth/me")
@@ -113,8 +85,7 @@ def test_nfr8_me_returns_logged_in_user(client):
     assert response.json()["email"] == "test.user@example.com"
 
 
-def test_nfr8_logout_revokes_session(client, db_session):
-    register(client)
+def test_nfr8_logout_revokes_session(client, account, db_session):
     login(client)
 
     response = client.post("/api/auth/logout")
@@ -128,8 +99,7 @@ def test_logout_without_session_still_succeeds(client):
     assert client.post("/api/auth/logout").status_code == 200
 
 
-def test_nfr8_expired_session_is_rejected(client, db_session):
-    register(client)
+def test_nfr8_expired_session_is_rejected(client, account, db_session):
     login(client)
     session = db_session.query(UserSession).one()
     session.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
@@ -138,8 +108,7 @@ def test_nfr8_expired_session_is_rejected(client, db_session):
     assert client.get("/api/auth/me").status_code == 401
 
 
-def test_nfr8_new_login_replaces_previous_session(client):
-    register(client)
+def test_nfr8_new_login_replaces_previous_session(client, account):
     login(client)
     old_token = client.cookies.get("session_token")
 

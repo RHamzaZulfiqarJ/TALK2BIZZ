@@ -1,10 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Dialog } from "@base-ui/react/dialog";
-import { Loader2, X } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { FormDialog, FormDialogBody, FormDialogFooter, formDialogForm } from "@/components/ui/form-dialog";
 import { FormField, Input, Textarea } from "@/components/ui/form-field";
 import { useToast } from "@/components/ui/toast";
 import { agentConfigsApi, toApiError, type AgentConfigInput } from "@/lib/api";
@@ -89,30 +87,15 @@ export function CreateAgentConfigDialog({
   }
 
   return (
-    // A click outside does not close it, so a half-filled form is not lost by accident.
-    <Dialog.Root open={open} onOpenChange={(next) => !saving && onOpenChange(next)} disablePointerDismissal>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
-        <Dialog.Popup className="fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[40rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border bg-popover text-popover-foreground shadow-lg transition-[scale,opacity] duration-200 ease-out data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
-          <div className="flex items-start justify-between gap-4 border-b px-6 py-4">
-            <div>
-              <Dialog.Title className="text-base font-semibold tracking-tight">New agent config</Dialog.Title>
-              <Dialog.Description className="mt-0.5 text-sm text-muted-foreground">
-                Saved as version 1. Later changes become new versions.
-              </Dialog.Description>
-            </div>
-            <Dialog.Close
-              aria-label="Close"
-              disabled={saving}
-              className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <X className="size-4" aria-hidden />
-            </Dialog.Close>
-          </div>
-          <AgentConfigForm saving={saving} onSubmit={create} onCancel={() => onOpenChange(false)} />
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      saving={saving}
+      title="New agent config"
+      description="Saved as version 1. Later changes become new versions."
+    >
+      <AgentConfigForm saving={saving} onSubmit={create} onCancel={() => onOpenChange(false)} />
+    </FormDialog>
   );
 }
 
@@ -183,8 +166,8 @@ function AgentConfigForm({
   const label = (name: TextField) => ({ htmlFor: `config-${name}`, error: errors[name], required: name in REQUIRED });
 
   return (
-    <form onSubmit={submit} noValidate className="flex min-h-0 flex-col">
-      <div className="grid gap-5 overflow-y-auto px-6 py-5 sm:grid-cols-2">
+    <form onSubmit={submit} noValidate className={formDialogForm}>
+      <FormDialogBody>
         <FormField label="Config name" {...label("name")} hint="Cannot be changed later." className="sm:col-span-2">
           <Input {...field("name")} maxLength={100} placeholder="automation-basic" autoComplete="off" />
         </FormField>
@@ -227,23 +210,8 @@ function AgentConfigForm({
           />
           Active: can be chosen for calls
         </label>
-      </div>
-
-      <div className="border-t px-6 py-4">
-        {formError && (
-          <p role="alert" className="mb-3 text-sm text-destructive">
-            {formError}
-          </p>
-        )}
-        <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" size="lg" onClick={onCancel} disabled={saving}>
-            Cancel
-          </Button>
-          <Button type="submit" size="lg" disabled={saving}>
-            {saving && <Loader2 className="animate-spin" aria-hidden />} Create config
-          </Button>
-        </div>
-      </div>
+      </FormDialogBody>
+      <FormDialogFooter saving={saving} submitLabel="Create config" error={formError} onCancel={onCancel} />
     </form>
   );
 }

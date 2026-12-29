@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { Plus } from "lucide-react";
 
 import { useSession } from "@/components/auth/SessionProvider";
+import { AddUserDialog } from "@/components/settings/add-user-dialog";
 import { actionCopy, runAction, UserActionsMenu, type UserAction } from "@/components/settings/user-actions";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Segmented } from "@/components/ui/segmented";
@@ -52,6 +55,7 @@ export function UsersTable() {
   // `pending` keeps the last action so the dialog text stays put while it closes.
   const [pending, setPending] = useState<{ action: UserAction; user: User } | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const copy = pending ? actionCopy(pending.action, pending.user) : null;
 
   function choose(action: UserAction, user: User) {
@@ -121,7 +125,7 @@ export function UsersTable() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h2 className="text-sm font-semibold tracking-tight">Users</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
@@ -129,7 +133,7 @@ export function UsersTable() {
             {users.data ? ` · ${users.data.total} ${filtered ? "shown" : "in total"}` : ""}.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Segmented
             label="Filter by role"
             value={role}
@@ -148,6 +152,9 @@ export function UsersTable() {
             }}
             options={STATE_OPTIONS}
           />
+          <Button size="lg" onClick={() => setAdding(true)}>
+            <Plus aria-hidden /> Add user
+          </Button>
         </div>
       </div>
 
@@ -163,9 +170,11 @@ export function UsersTable() {
         empty={
           filtered
             ? { title: "No users match", description: "Try another role or status." }
-            : { title: "No users yet", description: "People appear here once they register." }
+            : { title: "No users yet", description: "Add the first person with the button above." }
         }
       />
+
+      <AddUserDialog open={adding} onOpenChange={setAdding} onAdded={users.reload} />
 
       <ConfirmDialog
         open={dialogOpen}

@@ -66,7 +66,7 @@ Rules for the database, API and code. If you need to break one, log the reason i
 - Load page data with `useApi()`; render lists with `DataTable` and every other
   load with `LoadingState` / `EmptyState` / `ErrorState`.
 - Show statuses with `StatusBadge`; ask before irreversible or approval actions with
-  `ConfirmDialog`; report action results with `useToast()`.
+  `ConfirmDialog`; put create/edit forms in `FormDialog`; report action results with `useToast()`.
 
 ## Look and feel
 

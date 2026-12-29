@@ -44,11 +44,8 @@ export default function Navbar() {
         </nav>
 
         <div className="ml-auto hidden items-center gap-2 md:flex">
-          <Link href="/login" className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "px-3")}>
+          <Link href="/login" className={cn(buttonVariants({ size: "lg" }), "px-3")}>
             Sign in
-          </Link>
-          <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "px-3")}>
-            Get started
           </Link>
         </div>
 
@@ -81,14 +78,9 @@ export default function Navbar() {
                 {link.label}
               </a>
             ))}
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <Link href="/login" className={buttonVariants({ variant: "outline", size: "lg" })}>
-                Sign in
-              </Link>
-              <Link href="/register" className={buttonVariants({ size: "lg" })}>
-                Get started
-              </Link>
-            </div>
+            <Link href="/login" className={cn(buttonVariants({ size: "lg" }), "mt-3")}>
+              Sign in
+            </Link>
           </nav>
         </div>
       </div>

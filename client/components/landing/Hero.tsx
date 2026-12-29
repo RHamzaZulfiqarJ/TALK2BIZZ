@@ -35,8 +35,8 @@ export default function Hero() {
         </p>
 
         <div className="mt-9 flex animate-fade-up flex-wrap items-center justify-center gap-3 [animation-delay:240ms]">
-          <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "h-10 px-5")}>
-            Get started <ArrowRight />
+          <Link href="/login" className={cn(buttonVariants({ size: "lg" }), "h-10 px-5")}>
+            Sign in <ArrowRight />
           </Link>
           <a href="#workflow" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 px-5")}>
             See how it works

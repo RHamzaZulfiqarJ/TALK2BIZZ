@@ -39,7 +39,7 @@ The flow v1 must demonstrate, using only the browser:
 | # | Module | Tables | Frontend | Sub-modules | Status |
 |---|---|---|---|---|---|
 | M1 | Foundation | none | API client, shared UI pieces | 9 | **Done** 2026-12-16 |
-| M2 | Auth & users | `users`, `user_sessions` | Login, Register, Settings → Users | 7 | **Done** 2026-12-25 except M2.7 |
+| M2 | Auth & users | `users`, `user_sessions` | Login, Settings → Users | 7 | **Done** 2026-12-29 |
 | M3 | Agent configs | `agent_configs` | Settings → Agent configs | 6 | 5/6 (server done) |
 | M4 | Leads & contacts | `businesses`, `contacts`, `lead_status_history` | Leads list, Lead detail | 10 | 1/10 |
 | M5 | Lead discovery | `business_searches`, `search_results` | Discover | 5 | 0/5 |
@@ -59,7 +59,7 @@ Each milestone ends with a demo of the flow so far.
 
 | Milestone | Sub-modules | Demo at the end |
 |---|---|---|
-| A. CRM core | M1 (done), M2.1-M2.6, M3.1-M3.6, M4.1-M4.10 | Sign in, manage users, create an agent config, add a lead with contacts, move it through statuses with history |
+| A. CRM core | M1 (done), M2.1-M2.7, M3.1-M3.6, M4.1-M4.10 | Sign in, manage users, create an agent config, add a lead with contacts, move it through statuses with history |
 | B. Lead pipeline | M5.1-M5.5, M6.1-M6.5, M11.1, M7.1-M7.6 | Search → leads → analyse → shortlist → request and approve a call |
 | C. Calls | M8.1-M8.8, M9.1-M9.7 | Log a test call from the AI notice to its outcome, then review the transcript, timings and confirmed requirements |
 | D. After the call | M10.1-M10.6, M11.2-M11.4, M12.1-M12.3, M13.1-M13.4 | Book a callback or meeting, see notifications and the live overview, show do-not-contact handling |
@@ -144,7 +144,7 @@ Already done before M1: register, login, me, logout.
 | M2.4 | Settings tabs | Client | `lib/api/users.ts`; Settings page split into tabs: Users, Agent configs, Compliance (system status stays on top) | **Done** 2026-12-23 |
 | M2.5 | Users table | Client | Users tab: `DataTable` with name, email, role and active badges, filters, pagination | **Done** 2026-12-24 |
 | M2.6 | User actions | Client | Change role, deactivate/reactivate and remove, each through `ConfirmDialog` with toasts; actions hidden from operators and for your own row | **Done** 2026-12-25 |
-| M2.7 | Registration policy | Both | Only admins create accounts, and new accounts are operators (D-020): public registration is closed, `POST /api/users` (admin) and an "Add user" form in Settings → Users replace it | Not started |
+| M2.7 | Registration policy | Both | Only admins create accounts, and new accounts are operators (D-020): public registration is closed, `POST /api/users` (admin) and an "Add user" form in Settings → Users replace it | **Done** 2026-12-29 |
 
 ### M3 Agent configs
 

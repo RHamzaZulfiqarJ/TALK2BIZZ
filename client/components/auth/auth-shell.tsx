@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 
-/** Frame for the sign-in and register pages. */
+/** Frame for the sign-in page. */
 export function AuthShell({
   title,
   description,

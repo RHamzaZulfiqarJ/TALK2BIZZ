@@ -6,9 +6,10 @@ from datetime import datetime, timezone
 from fastapi import HTTPException
 from sqlalchemy.orm import Query, Session
 
+from app.core.security import hash_password
 from app.models.user import User
 from app.models.user_session import UserSession
-from app.schemas.user import UserUpdate
+from app.schemas.user import UserCreate, UserUpdate
 
 
 def list_users_query(db: Session, role: str | None = None, is_active: bool | None = None) -> Query:
@@ -20,6 +21,25 @@ def list_users_query(db: Session, role: str | None = None, is_active: bool | Non
         query = query.filter(User.is_active.is_(is_active))
     # Stable order so pages never overlap.
     return query.order_by(User.created_at, User.id)
+
+
+def create_user(db: Session, data: UserCreate) -> User:
+    """Add an operator account (M2.7, decision D-020). The email of a removed user stays taken (R11)."""
+    email = str(data.email).lower()
+    if db.query(User.id).filter(User.email == email).first():
+        raise HTTPException(status_code=409, detail="This email already has an account.")
+
+    user = User(
+        first_name=data.first_name,
+        last_name=data.last_name,
+        email=email,
+        password_hash=hash_password(data.password),
+        role="operator",
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
 
 
 def get_live_user(db: Session, user_id: uuid.UUID) -> User:

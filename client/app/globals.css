@@ -210,9 +210,8 @@ html {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0s !important;
-    animation-iteration-count: 1 !important;
+    /* Not a very short duration: entrances start at opacity 0 and could stay there. */
+    animation: none !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
   }

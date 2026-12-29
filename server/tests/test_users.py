@@ -1,4 +1,4 @@
-"""M2 Users: user management for admins (docs/modules.md, M2.1-M2.3)."""
+"""M2 Users: user management for admins (docs/modules.md, M2.1-M2.3, M2.7)."""
 
 import uuid
 from typing import get_args
@@ -259,10 +259,9 @@ def test_removal_keeps_the_record_and_the_email_taken(client, db_session):
 
     db_session.refresh(op)
     assert op.deleted_at is not None  # soft delete: the row is still there
-    response = client.post("/api/auth/register", json={
-        "first_name": "New", "last_name": "Person", "email": "OP@example.com", "password": PASSWORD,
-    })
+    response = client.post("/api/users", json=new_user(email="OP@example.com"))
     assert response.status_code == 409
+    assert response.json()["detail"] == "This email already has an account."
 
 
 def test_r11_admin_cannot_remove_own_account(client, db_session):
@@ -317,3 +316,59 @@ def test_remove_user_returns_404_for_unknown_or_already_removed_users(client, db
     assert remove(client, op).status_code == 204
     assert remove(client, op).status_code == 404
     assert client.delete(f"/api/users/{uuid.uuid4()}").status_code == 404
+
+
+# ---------- M2.7 add a user (decision D-020) ----------
+
+def new_user(**overrides):
+    return {"first_name": "New", "last_name": "Person", "email": "New.Person@example.com", "password": PASSWORD, **overrides}
+
+
+def test_adding_a_user_requires_an_admin(client, db_session):
+    assert client.post("/api/users", json=new_user()).status_code == 401
+    add_user(db_session, "op@example.com")
+    sign_in(client, "op@example.com")
+
+    assert client.post("/api/users", json=new_user()).status_code == 403
+    assert db_session.query(User).count() == 1
+
+
+def test_admin_adds_an_operator_who_can_sign_in(client, db_session):
+    add_user(db_session, "admin@example.com", role="admin")
+    sign_in(client, "admin@example.com")
+
+    response = client.post("/api/users", json=new_user(first_name="  New  "))
+
+    assert response.status_code == 201
+    body = response.json()
+    assert (body["first_name"], body["email"], body["role"], body["is_active"]) == ("New", "new.person@example.com", "operator", True)
+    assert not any("password" in key for key in body)
+    stored = db_session.query(User).filter(User.email == "new.person@example.com").one()
+    assert stored.password_hash.startswith("$argon2")
+    assert client.get("/api/auth/me").json()["email"] == "admin@example.com"  # the admin stays signed in
+    with TestClient(fastapi_app, base_url="http://localhost") as their_client:
+        sign_in(their_client, "new.person@example.com")
+        assert their_client.get("/api/users").status_code == 403
+
+
+def test_email_must_be_new_ignoring_case(client, db_session):
+    add_user(db_session, "admin@example.com", role="admin")
+    sign_in(client, "admin@example.com")
+
+    response = client.post("/api/users", json=new_user(email="ADMIN@example.com"))
+
+    assert response.status_code == 409
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("first_name", " A "), ("last_name", ""), ("email", "not-an-email"), ("password", "short"), ("role", "admin")],
+)
+def test_adding_a_user_validates_the_body(client, db_session, field, value):
+    add_user(db_session, "admin@example.com", role="admin")
+    sign_in(client, "admin@example.com")
+
+    response = client.post("/api/users", json=new_user(**{field: value}))
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"][-1] == field
