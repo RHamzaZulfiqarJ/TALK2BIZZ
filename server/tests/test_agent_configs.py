@@ -264,6 +264,7 @@ def test_equal_prices_are_allowed(client, db_session):
     [
         ("min_price_pkr", -1),
         ("max_price_pkr", -5),
+        ("max_price_pkr", 2_147_483_648),
         ("max_discount_pct", -0.5),
         ("max_discount_pct", 100.01),
         ("max_discount_pct", 12.345),

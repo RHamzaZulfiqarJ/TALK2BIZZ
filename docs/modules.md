@@ -39,8 +39,8 @@ The flow v1 must demonstrate, using only the browser:
 | # | Module | Tables | Frontend | Sub-modules | Status |
 |---|---|---|---|---|---|
 | M1 | Foundation | none | API client, shared UI pieces | 9 | **Done** 2026-12-16 |
-| M2 | Auth & users | `users`, `user_sessions` | Login, Register, Settings → Users | 6 (+1 blocked) | **Done** 2026-12-25 (M2.7 blocked on O-7) |
-| M3 | Agent configs | `agent_configs` | Settings → Agent configs | 6 | 4/6 (server done) |
+| M2 | Auth & users | `users`, `user_sessions` | Login, Register, Settings → Users | 7 | **Done** 2026-12-25 except M2.7 |
+| M3 | Agent configs | `agent_configs` | Settings → Agent configs | 6 | 5/6 (server done) |
 | M4 | Leads & contacts | `businesses`, `contacts`, `lead_status_history` | Leads list, Lead detail | 10 | 1/10 |
 | M5 | Lead discovery | `business_searches`, `search_results` | Discover | 5 | 0/5 |
 | M6 | Business analysis | `business_analyses` | Analysis panel on Lead detail | 5 | 0/5 |
@@ -144,7 +144,7 @@ Already done before M1: register, login, me, logout.
 | M2.4 | Settings tabs | Client | `lib/api/users.ts`; Settings page split into tabs: Users, Agent configs, Compliance (system status stays on top) | **Done** 2026-12-23 |
 | M2.5 | Users table | Client | Users tab: `DataTable` with name, email, role and active badges, filters, pagination | **Done** 2026-12-24 |
 | M2.6 | User actions | Client | Change role, deactivate/reactivate and remove, each through `ConfirmDialog` with toasts; actions hidden from operators and for your own row | **Done** 2026-12-25 |
-| M2.7 | Registration policy | Both | Restrict who can create accounts and end the "every account is an admin" rule (D-005) | *Blocked*: open decision O-7 |
+| M2.7 | Registration policy | Both | Only admins create accounts, and new accounts are operators (D-020): public registration is closed, `POST /api/users` (admin) and an "Add user" form in Settings → Users replace it | Not started |
 
 ### M3 Agent configs
 
@@ -154,7 +154,7 @@ Already done before M1: register, login, me, logout.
 | M3.2 | Create a config | Server | `POST /api/agent-configs` (admin): creates version 1; validates the price range and discount (clear messages before the database checks); names unique ignoring case | **Done** 2026-12-27 |
 | M3.3 | New version and activation | Server | `POST /api/agent-configs/{id}/versions` (admin): copies the config with the submitted changes as the next version (R5); refused when nothing differs from the latest version; `PATCH /api/agent-configs/{id}` changes only `is_active` | **Done** 2026-12-27 |
 | M3.4 | Configs list | Client | `lib/api/agent-configs.ts`; Settings → Agent configs tab: name, version, price range, discount, active badge | **Done** 2026-12-27 |
-| M3.5 | Create form | Client | Form for a new config (admin), with field errors from the API | Not started |
+| M3.5 | Create form | Client | Form for a new config (admin), with field errors from the API | **Done** 2026-12-29 |
 | M3.6 | Versions and activation | Client | Version history for one config, "new version" form prefilled with current values, activate/deactivate toggle | Not started |
 
 ### M4 Leads & contacts
@@ -268,7 +268,7 @@ operator places the call and logs it (`agent_mode = human`); the GPT-Live agent
 |---|---|---|---|---|
 | M13.1 | Do-not-contact list | Server | `GET /api/contacts?do_not_contact=true` (paginated) with the request date, reason and source call | Not started |
 | M13.2 | Scheduled jobs | Server | `python -m app.jobs.expire_approvals` and `python -m app.jobs.callback_due_notifications`; each records when it last ran | Not started |
-| M13.3 | Retention clean-up | Server | `python -m app.jobs.retention_cleanup`: deletes calls past `retention_until` with their turns, events, extractions and recordings. The default period waits on O-5; the job itself works with per-row dates | Not started |
+| M13.3 | Retention clean-up | Server | `python -m app.jobs.retention_cleanup`: deletes calls past `retention_until` with their turns, events, extractions and recordings. Closing a lead sets the date on its calls and reopening it clears the date (D-022) | Not started |
 | M13.4 | Compliance tab | Client | Settings → Compliance: do-not-contact list, retention settings, when each job last ran | Not started |
 
 ### M14 Calling agent (GPT-Live): reserved

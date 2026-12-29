@@ -25,6 +25,14 @@ export interface AgentConfigListQuery extends PageQuery {
   name?: string;
 }
 
+/** Body for POST /api/agent-configs. The server sets the version, creator and date. */
+export type AgentConfigInput = Omit<AgentConfig, "id" | "version" | "created_by" | "created_at">;
+
+/** POST /api/agent-configs (admin only): version 1 of a new config. 409 when the name is taken. */
+export function create(input: AgentConfigInput) {
+  return api<AgentConfig>("/api/agent-configs", { method: "POST", body: input });
+}
+
 /** GET /api/agent-configs (any signed-in user), ordered by name. */
 export function list(query: AgentConfigListQuery = {}, signal?: AbortSignal) {
   return api<Page<AgentConfig>>("/api/agent-configs", { query: { ...query }, signal });

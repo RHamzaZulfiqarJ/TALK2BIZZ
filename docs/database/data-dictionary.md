@@ -198,7 +198,7 @@ Common fields, independent of what the agent sells:
 | `timeline` | string | |
 | `preferred_contact_time` | string | For callbacks |
 | `special_requests` | string | |
-| `offering_specific` | object | Defined once the product scope is decided ([decisions.md](../decisions.md), O-1): website fields (type, pages, style) or automation fields (current process, tools in use) |
+| `offering_specific` | object | Automation fields: current process, tools in use ([decisions.md](../decisions.md), D-021) |
 
 Bump `schema_version` whenever a field is added, renamed or retyped.
 
@@ -218,6 +218,6 @@ Rules:
 - Recordings go to private storage, never a public bucket or public URL.
 - Logs and error messages must not contain transcripts, phone numbers or audio.
 - A scheduled job deletes recordings, turns and extractions whose
-  `retention_until` has passed. The default retention period is still undecided
-  ([decisions.md](../decisions.md), O-5).
+  `retention_until` has passed. Call data is kept until
+  its lead is closed ([decisions.md](../decisions.md), D-022).
 - Voice model weights and training audio stay private (SRS section 10).

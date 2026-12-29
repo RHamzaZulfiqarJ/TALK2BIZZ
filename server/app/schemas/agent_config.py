@@ -11,6 +11,8 @@ Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 OrganisationName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 LongText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
 OptionalText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)]
+# The upper limit is the largest value a PostgreSQL INTEGER column holds.
+Price = Annotated[int, Field(ge=0, le=2_147_483_647)]
 
 
 class AgentConfigResponse(BaseModel):
@@ -48,8 +50,8 @@ class AgentConfigCreate(BaseModel):
     offering_summary: LongText
     # The AI notice spoken before any pitch (FR-C1, rule R3).
     disclosure_text: LongText
-    min_price_pkr: int = Field(ge=0)
-    max_price_pkr: int = Field(ge=0)
+    min_price_pkr: Price
+    max_price_pkr: Price
     max_discount_pct: Decimal = Field(default=Decimal(0), ge=0, le=100, max_digits=5, decimal_places=2)
     script_goals: OptionalText | None = None
     is_active: bool = True
@@ -83,8 +85,8 @@ class AgentConfigNewVersion(BaseModel):
     organisation_name: OrganisationName = None
     offering_summary: LongText = None
     disclosure_text: LongText = None
-    min_price_pkr: int = Field(default=None, ge=0)
-    max_price_pkr: int = Field(default=None, ge=0)
+    min_price_pkr: Price = None
+    max_price_pkr: Price = None
     max_discount_pct: Decimal = Field(default=None, ge=0, le=100, max_digits=5, decimal_places=2)
     script_goals: OptionalText | None = None
     is_active: bool = True

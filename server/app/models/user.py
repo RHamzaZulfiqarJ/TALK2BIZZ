@@ -19,7 +19,7 @@ class User(TimestampMixin, Base):
 
     password_hash = Column(String(255), nullable=False)
 
-    # Every account is an admin until registration is restricted (docs/decisions.md D-005).
+    # Every account is an admin until M2.7 restricts registration (docs/decisions.md D-020).
     role = Column(String(20), nullable=False, default="admin", server_default="admin")
 
     is_active = Column(Boolean, nullable=False, default=True, server_default="true")

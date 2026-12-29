@@ -35,7 +35,7 @@ DEFAULT_AGENT_CONFIG = {
     "version": 1,
     "persona_name": "Ahmed",
     "organisation_name": "TALK2BIZZ",
-    "offering_summary": "Demo offering. Replace once the product scope is decided (decision O-1).",
+    "offering_summary": "Business automation services: we automate repetitive work such as bookings, orders and customer replies.",
     "disclosure_text": (
         "Assalam o alaikum, main TALK2BIZZ ki taraf se ek AI assistant bol raha hoon. "
         "Yeh call record ho sakti hai."

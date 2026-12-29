@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { Plus } from "lucide-react";
 
+import { useSession } from "@/components/auth/SessionProvider";
+import { CreateAgentConfigDialog } from "@/components/settings/agent-config-form";
+import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { agentConfigsApi, type AgentConfig } from "@/lib/api";
@@ -63,18 +67,27 @@ const COLUMNS: Column<AgentConfig>[] = [
   },
 ];
 
-/** Settings → Agent configs: the latest version of each config. Every signed-in user can read it. */
+/** Settings → Agent configs: the latest version of each config. Everyone can read it; admins can add one. */
 export function AgentConfigsTable() {
+  const { user } = useSession();
   const [page, setPage] = useState(1);
+  const [creating, setCreating] = useState(false);
   const configs = useApi((signal) => agentConfigsApi.list({ page, page_size: PAGE_SIZE }, signal), [page]);
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-sm font-semibold tracking-tight">Agent configs</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          The persona, offer and price limits used for calls. Each row is the latest version.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-sm font-semibold tracking-tight">Agent configs</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            The persona, offer and price limits used for calls. Each row is the latest version.
+          </p>
+        </div>
+        {user.role === "admin" && (
+          <Button size="lg" className="self-start" onClick={() => setCreating(true)}>
+            <Plus aria-hidden /> New config
+          </Button>
+        )}
       </div>
 
       <DataTable
@@ -87,6 +100,15 @@ export function AgentConfigsTable() {
         onRetry={configs.reload}
         onPageChange={setPage}
         empty={{ title: "No agent configs yet", description: "Calls need a config before they can be approved." }}
+      />
+
+      <CreateAgentConfigDialog
+        open={creating}
+        onOpenChange={setCreating}
+        onCreated={() => {
+          setPage(1);
+          configs.reload();
+        }}
       />
     </div>
   );

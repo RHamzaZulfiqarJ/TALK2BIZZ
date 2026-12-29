@@ -15,5 +15,5 @@ export * as authApi from "./auth";
 export * as usersApi from "./users";
 export type { UserChanges, UserListQuery } from "./users";
 export * as agentConfigsApi from "./agent-configs";
-export type { AgentConfig, AgentConfigListQuery } from "./agent-configs";
+export type { AgentConfig, AgentConfigInput, AgentConfigListQuery } from "./agent-configs";
 export * from "./health";
