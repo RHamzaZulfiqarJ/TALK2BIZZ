@@ -23,7 +23,8 @@ import { cn } from "@/lib/utils";
 export function FormDialog({
   open,
   onOpenChange,
-  saving,
+  saving = false,
+  closeOnOutsideClick = false,
   title,
   description,
   className,
@@ -31,14 +32,16 @@ export function FormDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  saving: boolean;
+  saving?: boolean;
+  /** For read-only content, where nothing can be lost. */
+  closeOnOutsideClick?: boolean;
   title: string;
   description: string;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => !saving && onOpenChange(next)} disablePointerDismissal>
+    <Dialog.Root open={open} onOpenChange={(next) => !saving && onOpenChange(next)} disablePointerDismissal={!closeOnOutsideClick}>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
         <Dialog.Popup

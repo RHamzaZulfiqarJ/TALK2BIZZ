@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { FormDialog, FormDialogBody, FormDialogFooter, formDialogForm } from "@/components/ui/form-dialog";
 import { FormField, Input, Textarea } from "@/components/ui/form-field";
 import { useToast } from "@/components/ui/toast";
-import { agentConfigsApi, toApiError, type AgentConfigInput } from "@/lib/api";
+import { agentConfigsApi, toApiError, type AgentConfig, type AgentConfigInput } from "@/lib/api";
 
 type TextField = Exclude<keyof AgentConfigInput, "is_active">;
 type Values = Record<TextField, string>;
@@ -61,26 +61,33 @@ function validate(values: Values): Errors {
   return errors;
 }
 
-/** Dialog with the form for a new agent config (admin only). */
-export function CreateAgentConfigDialog({
+/** Dialog with the agent config form (admin only): a new config, or a new version prefilled from `base`. */
+export function AgentConfigFormDialog({
+  base,
   open,
   onOpenChange,
-  onCreated,
+  onSaved,
 }: {
+  base?: AgentConfig;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreated: () => void;
+  onSaved: () => void;
 }) {
   const toast = useToast();
   const [saving, setSaving] = useState(false);
 
-  async function create(input: AgentConfigInput) {
+  async function save({ name, ...content }: AgentConfigInput) {
     setSaving(true);
     try {
-      const config = await agentConfigsApi.create(input);
-      toast.success(`${config.name} was created.`);
+      if (base) {
+        const config = await agentConfigsApi.createVersion(base.id, content);
+        toast.success(`${config.name} version ${config.version} was created.`);
+      } else {
+        const config = await agentConfigsApi.create({ name, ...content });
+        toast.success(`${config.name} was created.`);
+      }
       onOpenChange(false);
-      onCreated();
+      onSaved();
     } finally {
       setSaving(false);
     }
@@ -91,25 +98,46 @@ export function CreateAgentConfigDialog({
       open={open}
       onOpenChange={onOpenChange}
       saving={saving}
-      title="New agent config"
-      description="Saved as version 1. Later changes become new versions."
+      title={base ? `New version of ${base.name}` : "New agent config"}
+      description={
+        base
+          ? `Starts from version ${base.version}. Earlier versions do not change.`
+          : "Saved as version 1. Later changes become new versions."
+      }
     >
-      <AgentConfigForm saving={saving} onSubmit={create} onCancel={() => onOpenChange(false)} />
+      <AgentConfigForm base={base} saving={saving} onSubmit={save} onCancel={() => onOpenChange(false)} />
     </FormDialog>
   );
 }
 
+/** The form's starting text for a new version of `config`. */
+function toValues(config: AgentConfig): Values {
+  return {
+    name: config.name,
+    persona_name: config.persona_name,
+    organisation_name: config.organisation_name,
+    offering_summary: config.offering_summary,
+    disclosure_text: config.disclosure_text,
+    min_price_pkr: String(config.min_price_pkr),
+    max_price_pkr: String(config.max_price_pkr),
+    max_discount_pct: String(config.max_discount_pct),
+    script_goals: config.script_goals ?? "",
+  };
+}
+
 function AgentConfigForm({
+  base,
   saving,
   onSubmit,
   onCancel,
 }: {
+  base?: AgentConfig;
   saving: boolean;
   /** Throws when the API refuses; the form shows why. */
   onSubmit: (input: AgentConfigInput) => Promise<void>;
   onCancel: () => void;
 }) {
-  const [values, setValues] = useState<Values>(EMPTY);
+  const [values, setValues] = useState<Values>(base ? toValues(base) : EMPTY);
   const [isActive, setIsActive] = useState(true);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState("");
@@ -143,7 +171,7 @@ function AgentConfigForm({
       });
     } catch (caught) {
       const error = toApiError(caught);
-      if (error.status === 409) showErrors({ name: error.message });
+      if (error.status === 409 && !base) showErrors({ name: error.message });
       else {
         showErrors(error.fieldErrors);
         setFormError(error.message);
@@ -160,7 +188,12 @@ function AgentConfigForm({
     onChange: (event: { target: { value: string } }) => {
       const { value } = event.target;
       setValues((previous) => ({ ...previous, [name]: value }));
-      setErrors((previous) => ({ ...previous, [name]: undefined }));
+      setErrors((previous) => ({
+        ...previous,
+        [name]: undefined,
+        // The range error sits on the maximum but may be fixed by changing the minimum.
+        ...(name === "min_price_pkr" && { max_price_pkr: undefined }),
+      }));
     },
   });
   const label = (name: TextField) => ({ htmlFor: `config-${name}`, error: errors[name], required: name in REQUIRED });
@@ -168,9 +201,11 @@ function AgentConfigForm({
   return (
     <form onSubmit={submit} noValidate className={formDialogForm}>
       <FormDialogBody>
-        <FormField label="Config name" {...label("name")} hint="Cannot be changed later." className="sm:col-span-2">
-          <Input {...field("name")} maxLength={100} placeholder="automation-basic" autoComplete="off" />
-        </FormField>
+        {!base && (
+          <FormField label="Config name" {...label("name")} hint="Cannot be changed later." className="sm:col-span-2">
+            <Input {...field("name")} maxLength={100} placeholder="automation-basic" autoComplete="off" />
+          </FormField>
+        )}
         <FormField label="Agent name" {...label("persona_name")} hint="How the caller introduces themselves.">
           <Input {...field("persona_name")} maxLength={100} autoComplete="off" />
         </FormField>
@@ -211,7 +246,7 @@ function AgentConfigForm({
           Active: can be chosen for calls
         </label>
       </FormDialogBody>
-      <FormDialogFooter saving={saving} submitLabel="Create config" error={formError} onCancel={onCancel} />
+      <FormDialogFooter saving={saving} submitLabel={base ? "Create version" : "Create config"} error={formError} onCancel={onCancel} />
     </form>
   );
 }

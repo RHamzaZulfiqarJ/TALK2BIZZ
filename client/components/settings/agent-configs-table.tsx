@@ -4,25 +4,30 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 
 import { useSession } from "@/components/auth/SessionProvider";
-import { CreateAgentConfigDialog } from "@/components/settings/agent-config-form";
+import { AgentConfigFormDialog } from "@/components/settings/agent-config-form";
+import { ActiveBadge, AgentConfigVersions } from "@/components/settings/agent-config-versions";
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { agentConfigsApi, type AgentConfig } from "@/lib/api";
 import { formatDate, formatPercent, formatPkrRange } from "@/lib/format";
 import { useApi } from "@/lib/hooks/use-api";
 
 const PAGE_SIZE = 10;
 
-const COLUMNS: Column<AgentConfig>[] = [
+const columns = (onOpen: (config: AgentConfig) => void): Column<AgentConfig>[] => [
   {
     key: "name",
     header: "Name",
     cell: (config) => (
       <div className="max-w-64 min-w-0">
-        <p className="truncate font-medium" title={config.name}>
+        <button
+          type="button"
+          title={config.name}
+          onClick={() => onOpen(config)}
+          className="block max-w-full truncate font-medium underline-offset-4 hover:underline"
+        >
           {config.name}
-        </p>
+        </button>
         <p className="truncate text-xs text-muted-foreground">
           {config.persona_name} at {config.organisation_name}
         </p>
@@ -54,8 +59,7 @@ const COLUMNS: Column<AgentConfig>[] = [
   {
     key: "status",
     header: "Status",
-    cell: (config) =>
-      config.is_active ? <StatusBadge value="active" /> : <StatusBadge value="deactivated" label="Inactive" />,
+    cell: (config) => <ActiveBadge config={config} />,
   },
   {
     key: "created",
@@ -67,12 +71,25 @@ const COLUMNS: Column<AgentConfig>[] = [
   },
 ];
 
-/** Settings → Agent configs: the latest version of each config. Everyone can read it; admins can add one. */
+/** Settings → Agent configs: the latest version of each config. Opening one shows its versions. Everyone can read; admins can change. */
 export function AgentConfigsTable() {
   const { user } = useSession();
   const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(false);
+  const [opened, setOpened] = useState<AgentConfig | null>(null);
   const configs = useApi((signal) => agentConfigsApi.list({ page, page_size: PAGE_SIZE }, signal), [page]);
+
+  if (opened) {
+    return (
+      <AgentConfigVersions
+        config={opened}
+        onBack={() => {
+          setOpened(null);
+          configs.reload();
+        }}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -80,7 +97,7 @@ export function AgentConfigsTable() {
         <div>
           <h2 className="text-sm font-semibold tracking-tight">Agent configs</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            The persona, offer and price limits used for calls. Each row is the latest version.
+            The persona, offer and price limits used for calls. Each row is the latest version; open one to see its history.
           </p>
         </div>
         {user.role === "admin" && (
@@ -92,20 +109,21 @@ export function AgentConfigsTable() {
 
       <DataTable
         caption="Agent configs"
-        columns={COLUMNS}
+        columns={columns(setOpened)}
         page={configs.data}
         rowKey={(config) => config.id}
         loading={configs.loading}
         error={configs.error}
         onRetry={configs.reload}
+        onRowClick={setOpened}
         onPageChange={setPage}
         empty={{ title: "No agent configs yet", description: "Calls need a config before they can be approved." }}
       />
 
-      <CreateAgentConfigDialog
+      <AgentConfigFormDialog
         open={creating}
         onOpenChange={setCreating}
-        onCreated={() => {
+        onSaved={() => {
           setPage(1);
           configs.reload();
         }}

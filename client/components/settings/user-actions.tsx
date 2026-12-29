@@ -1,10 +1,9 @@
 "use client";
 
-import { Menu } from "@base-ui/react/menu";
-import { MoreHorizontal, Power, PowerOff, Shield, ShieldOff, Trash2 } from "lucide-react";
+import { Power, PowerOff, Shield, ShieldOff, Trash2 } from "lucide-react";
 
+import { ActionMenu, ActionMenuItem, ActionMenuSeparator } from "@/components/ui/action-menu";
 import { usersApi, type User } from "@/lib/api";
-import { cn } from "@/lib/utils";
 
 export type UserAction = "make_admin" | "make_operator" | "deactivate" | "reactivate" | "remove";
 
@@ -82,51 +81,32 @@ export function runAction(action: UserAction, user: User) {
   }
 }
 
-const itemClass =
-  "flex h-8 cursor-default select-none items-center gap-2 rounded-md px-2 text-sm outline-none data-highlighted:bg-muted [&_svg]:size-4 [&_svg]:text-muted-foreground";
-
 /** "..." menu at the end of a user row. Not shown on your own row. */
 export function UserActionsMenu({ user, onSelect }: { user: User; onSelect: (action: UserAction) => void }) {
-  const name = `${user.first_name} ${user.last_name}`;
   return (
-    <Menu.Root>
-      <Menu.Trigger
-        aria-label={`Actions for ${name}`}
-        className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-popup-open:bg-muted data-popup-open:text-foreground"
-      >
-        <MoreHorizontal className="size-4" aria-hidden />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner className="z-50 outline-none" sideOffset={4} align="end">
-          <Menu.Popup className="w-48 origin-[var(--transform-origin)] rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg outline-none transition-[scale,opacity] duration-150 ease-out data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
-            {user.role === "admin" ? (
-              <Menu.Item className={itemClass} onClick={() => onSelect("make_operator")}>
-                <ShieldOff aria-hidden /> Make operator
-              </Menu.Item>
-            ) : (
-              <Menu.Item className={itemClass} onClick={() => onSelect("make_admin")}>
-                <Shield aria-hidden /> Make admin
-              </Menu.Item>
-            )}
-            {user.is_active ? (
-              <Menu.Item className={itemClass} onClick={() => onSelect("deactivate")}>
-                <PowerOff aria-hidden /> Deactivate
-              </Menu.Item>
-            ) : (
-              <Menu.Item className={itemClass} onClick={() => onSelect("reactivate")}>
-                <Power aria-hidden /> Reactivate
-              </Menu.Item>
-            )}
-            <Menu.Separator className="-mx-1 my-1 h-px bg-border" />
-            <Menu.Item
-              className={cn(itemClass, "text-destructive data-highlighted:bg-destructive/10 [&_svg]:text-destructive")}
-              onClick={() => onSelect("remove")}
-            >
-              <Trash2 aria-hidden /> Remove user
-            </Menu.Item>
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+    <ActionMenu label={`Actions for ${user.first_name} ${user.last_name}`}>
+      {user.role === "admin" ? (
+        <ActionMenuItem icon={<ShieldOff aria-hidden />} onSelect={() => onSelect("make_operator")}>
+          Make operator
+        </ActionMenuItem>
+      ) : (
+        <ActionMenuItem icon={<Shield aria-hidden />} onSelect={() => onSelect("make_admin")}>
+          Make admin
+        </ActionMenuItem>
+      )}
+      {user.is_active ? (
+        <ActionMenuItem icon={<PowerOff aria-hidden />} onSelect={() => onSelect("deactivate")}>
+          Deactivate
+        </ActionMenuItem>
+      ) : (
+        <ActionMenuItem icon={<Power aria-hidden />} onSelect={() => onSelect("reactivate")}>
+          Reactivate
+        </ActionMenuItem>
+      )}
+      <ActionMenuSeparator />
+      <ActionMenuItem tone="danger" icon={<Trash2 aria-hidden />} onSelect={() => onSelect("remove")}>
+        Remove user
+      </ActionMenuItem>
+    </ActionMenu>
   );
 }

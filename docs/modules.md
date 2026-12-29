@@ -40,7 +40,7 @@ The flow v1 must demonstrate, using only the browser:
 |---|---|---|---|---|---|
 | M1 | Foundation | none | API client, shared UI pieces | 9 | **Done** 2026-12-16 |
 | M2 | Auth & users | `users`, `user_sessions` | Login, Settings → Users | 7 | **Done** 2026-12-29 |
-| M3 | Agent configs | `agent_configs` | Settings → Agent configs | 6 | 5/6 (server done) |
+| M3 | Agent configs | `agent_configs` | Settings → Agent configs | 6 | **Done** 2026-12-29 |
 | M4 | Leads & contacts | `businesses`, `contacts`, `lead_status_history` | Leads list, Lead detail | 10 | 1/10 |
 | M5 | Lead discovery | `business_searches`, `search_results` | Discover | 5 | 0/5 |
 | M6 | Business analysis | `business_analyses` | Analysis panel on Lead detail | 5 | 0/5 |
@@ -155,7 +155,7 @@ Already done before M1: register, login, me, logout.
 | M3.3 | New version and activation | Server | `POST /api/agent-configs/{id}/versions` (admin): copies the config with the submitted changes as the next version (R5); refused when nothing differs from the latest version; `PATCH /api/agent-configs/{id}` changes only `is_active` | **Done** 2026-12-27 |
 | M3.4 | Configs list | Client | `lib/api/agent-configs.ts`; Settings → Agent configs tab: name, version, price range, discount, active badge | **Done** 2026-12-27 |
 | M3.5 | Create form | Client | Form for a new config (admin), with field errors from the API | **Done** 2026-12-29 |
-| M3.6 | Versions and activation | Client | Version history for one config, "new version" form prefilled with current values, activate/deactivate toggle | Not started |
+| M3.6 | Versions and activation | Client | Version history for one config, "new version" form prefilled with current values, activate/deactivate toggle | **Done** 2026-12-29 |
 
 ### M4 Leads & contacts
 

@@ -33,6 +33,19 @@ export function create(input: AgentConfigInput) {
   return api<AgentConfig>("/api/agent-configs", { method: "POST", body: input });
 }
 
+/**
+ * POST /api/agent-configs/{id}/versions (admin only): the next version, copied from `id`
+ * with these changes. 409 when nothing differs from the latest version.
+ */
+export function createVersion(id: string, changes: Partial<Omit<AgentConfigInput, "name">>) {
+  return api<AgentConfig>(`/api/agent-configs/${id}/versions`, { method: "POST", body: changes });
+}
+
+/** PATCH /api/agent-configs/{id} (admin only): switch one version on or off. */
+export function setActive(id: string, is_active: boolean) {
+  return api<AgentConfig>(`/api/agent-configs/${id}`, { method: "PATCH", body: { is_active } });
+}
+
 /** GET /api/agent-configs (any signed-in user), ordered by name. */
 export function list(query: AgentConfigListQuery = {}, signal?: AbortSignal) {
   return api<Page<AgentConfig>>("/api/agent-configs", { query: { ...query }, signal });
