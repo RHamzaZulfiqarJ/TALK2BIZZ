@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime
-
+from typing import Literal
+from pydantic import model_validator
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 # API field names match the database column names (docs/conventions.md).
@@ -41,3 +42,20 @@ class LoginResponse(BaseModel):
 
 class MessageResponse(BaseModel):
     message: str
+
+class UserUpdate(BaseModel):
+    role: Literal["admin", "operator"] | None = None
+    is_active: bool | None = None
+
+    @model_validator(mode="after")
+    def validate_update_fields(self):
+        if not self.model_fields_set:
+            raise ValueError("At least one field must be provided.")
+
+        if "role" in self.model_fields_set and self.role is None:
+            raise ValueError("Role cannot be null.")
+
+        if "is_active" in self.model_fields_set and self.is_active is None:
+            raise ValueError("Active status cannot be null.")
+
+        return self
