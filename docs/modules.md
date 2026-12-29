@@ -41,7 +41,7 @@ The flow v1 must demonstrate, using only the browser:
 | M1 | Foundation | none | API client, shared UI pieces | 9 | **Done** 2026-12-16 |
 | M2 | Auth & users | `users`, `user_sessions` | Login, Register, Settings → Users | 6 (+1 blocked) | **Done** 2026-12-25 (M2.7 blocked on O-7) |
 | M3 | Agent configs | `agent_configs` | Settings → Agent configs | 6 | 4/6 (server done) |
-| M4 | Leads & contacts | `businesses`, `contacts`, `lead_status_history` | Leads list, Lead detail | 10 | 0/10 |
+| M4 | Leads & contacts | `businesses`, `contacts`, `lead_status_history` | Leads list, Lead detail | 10 | 1/10 |
 | M5 | Lead discovery | `business_searches`, `search_results` | Discover | 5 | 0/5 |
 | M6 | Business analysis | `business_analyses` | Analysis panel on Lead detail | 5 | 0/5 |
 | M7 | Call approvals | `call_approvals` | Approvals | 6 | 0/6 |
@@ -161,10 +161,10 @@ Already done before M1: register, login, me, logout.
 
 | ID | Sub-module | Layer | Delivers | Status |
 |---|---|---|---|---|
-| M4.1 | Lead status service | Server | `change_lead_status(db, business, new_status, user, reason)`: checks the transition table, updates `lead_status` and writes `lead_status_history` in one transaction (R6). Every later module uses it | Not started |
+| M4.1 | Lead status service | Server | `change_lead_status(db, business, new_status, user, reason)`: checks the transition table, updates `lead_status` and writes `lead_status_history` in one transaction (R6). Every later module uses it | **Done** 2026-12-29 |
 | M4.2 | List and view businesses | Server | `GET /api/businesses` (filter by `lead_status`, `city`, text search on name; paginated); `GET /api/businesses/{id}` with contacts and status history | Not started |
 | M4.3 | Create and edit a business | Server | `POST /api/businesses` (manual entry, starts as `discovered`); `PATCH /api/businesses/{id}` (details only, never `lead_status`) | Not started |
-| M4.4 | Change status | Server | `POST /api/businesses/{id}/status` `{new_status, reason}` using M4.1; 409 with the allowed next statuses when the change is not allowed; `GET /api/businesses/{id}/history` | Not started |
+| M4.4 | Change status | Server | `POST /api/businesses/{id}/status` `{new_status, reason}` using M4.1; 409 with the allowed next statuses when the change is not allowed (M4.1 sends them as an object in `detail`, which `ApiError` on the client must learn to read); `GET /api/businesses/{id}/history` | Not started |
 | M4.5 | Contacts | Server | `POST /api/businesses/{id}/contacts`, `PATCH /api/contacts/{id}`: E.164 phone check, one phone per business | Not started |
 | M4.6 | Consent and do-not-contact | Server | `POST /api/contacts/{id}/consent` (status, note, timestamp); `POST /api/contacts/{id}/do-not-contact` (R2 for requests made outside a call; approval revoking is added in M7.4) | Not started |
 | M4.7 | Leads list | Client | `lib/api/leads.ts`; Leads page on real data: filters, search, status badges, pagination; its sample data removed | Not started |

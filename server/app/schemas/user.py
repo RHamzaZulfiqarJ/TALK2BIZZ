@@ -49,6 +49,8 @@ class UserUpdate(BaseModel):
     def at_least_one_field(self):
         if self.role is None and self.is_active is None:
             raise ValueError("Send role, is_active, or both.")
+        if any(getattr(self, field) is None for field in self.model_fields_set):
+            raise ValueError("role and is_active cannot be null.")
         return self
 
 

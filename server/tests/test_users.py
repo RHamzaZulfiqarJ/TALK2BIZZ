@@ -223,6 +223,8 @@ def test_change_user_validates_the_body(client, db_session):
 
     assert patch(client, op).status_code == 422                          # nothing to change
     assert patch(client, op, role="owner").status_code == 422            # unknown role
+    assert patch(client, op, role=None, is_active=False).status_code == 422
+    assert patch(client, op, role="admin", is_active=None).status_code == 422
     assert patch(client, op, email="new@example.com").status_code == 422  # not editable here
 
 
