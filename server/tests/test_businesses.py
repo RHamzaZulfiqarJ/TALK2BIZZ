@@ -1,14 +1,19 @@
 """M4 Leads & contacts (docs/modules.md): the lead status service and reading businesses."""
 
+import uuid
+from datetime import timedelta
+from typing import get_args
 
 import pytest
 from fastapi import HTTPException
 from sqlalchemy.orm import Query
 
 from app.controllers.businesses import LEAD_STATUS_TRANSITIONS, change_lead_status
-from app.models.business import Business, LeadStatusHistory
+from app.models.business import Business, Contact, LeadStatusHistory
 from app.models.user import User
 from app.models.values import LEAD_STATUSES
+from app.schemas.business import LeadStatus
+from tests.helpers import T0, add_user, sign_in
 
 
 def create_user(db, role="admin"):
@@ -190,3 +195,115 @@ def test_admin_can_reopen_closed_lead_with_reason(db_session):
     assert history.previous_status == "closed"
     assert history.new_status == "shortlisted"
     assert history.reason == "Business showed renewed interest."
+
+
+# ---------- M4.2 list and view businesses ----------
+
+def add_business(db, name, *, minutes=0, **fields):
+    business = Business(name=name, created_at=T0 + timedelta(minutes=minutes), **fields)
+    db.add(business)
+    db.commit()
+    return business
+
+
+@pytest.fixture()
+def operator(client, db_session):
+    user = add_user(db_session, "op@example.com")
+    sign_in(client, "op@example.com")
+    return user
+
+
+def names(response):
+    assert response.status_code == 200, response.text
+    return [item["name"] for item in response.json()["items"]]
+
+
+def test_lead_status_type_matches_the_database():
+    assert get_args(LeadStatus) == LEAD_STATUSES
+
+
+@pytest.mark.parametrize("path", ["/api/businesses", f"/api/businesses/{uuid.uuid4()}"])
+def test_nfr8_reading_businesses_requires_sign_in(client, path):
+    assert client.get(path).status_code == 401
+
+
+def test_list_is_newest_first_and_paged(client, db_session, operator):
+    for minute, name in enumerate(["Oldest", "Middle", "Newest"]):
+        add_business(db_session, name, minutes=minute)
+
+    first = client.get("/api/businesses", params={"page_size": 2})
+
+    assert names(first) == ["Newest", "Middle"]
+    assert first.json()["total"] == 3
+    assert names(client.get("/api/businesses", params={"page_size": 2, "page": 2})) == ["Oldest"]
+
+
+def test_pages_do_not_overlap_when_added_together(client, db_session, operator):
+    for number in range(9):
+        add_business(db_session, f"B{number}")
+
+    seen = [name for page in (1, 2, 3) for name in names(client.get("/api/businesses", params={"page": page, "page_size": 3}))]
+
+    ids = [b.name for b in db_session.query(Business).order_by(Business.id)]
+    assert seen == ids
+
+
+def test_list_filters_combine(client, db_session, operator):
+    add_business(db_session, "Zaiqa Grill", city="Lahore", lead_status="shortlisted")
+    add_business(db_session, "Grill Point", city="Karachi", lead_status="shortlisted", minutes=1)
+    add_business(db_session, "Noor Salon", city="Lahore", minutes=2)
+
+    def get(**params):
+        return names(client.get("/api/businesses", params=params))
+
+    assert get(lead_status="shortlisted") == ["Grill Point", "Zaiqa Grill"]
+    assert get(city=" lahore ") == ["Noor Salon", "Zaiqa Grill"]
+    assert get(search=" GRILL ") == ["Grill Point", "Zaiqa Grill"]
+    assert get(search="grill", city="Lahore", lead_status="shortlisted") == ["Zaiqa Grill"]
+    assert get(city="Lah") == []
+    assert len(get(search="  ", city="")) == 3
+
+
+def test_search_treats_wildcards_as_text(client, db_session, operator):
+    add_business(db_session, "100% Fresh")
+    add_business(db_session, "Plain")
+
+    assert names(client.get("/api/businesses", params={"search": "%"})) == ["100% Fresh"]
+    assert names(client.get("/api/businesses", params={"search": "_"})) == []
+
+
+def test_unknown_status_filter_is_rejected(client, operator):
+    assert client.get("/api/businesses", params={"lead_status": "hot"}).status_code == 422
+
+
+def test_view_business_with_contacts_and_history(client, db_session, operator):
+    business = add_business(db_session, "Zaiqa Grill", city="Lahore")
+    other = add_business(db_session, "Other")
+    db_session.add_all([
+        Contact(business_id=business.id, name="Second", created_at=T0 + timedelta(minutes=2)),
+        Contact(business_id=business.id, name="First", phone="+923001234567", role="owner", created_at=T0),
+        Contact(business_id=other.id, name="Elsewhere"),
+    ])
+    change_lead_status(db_session, business, "analysed", None)
+    change_lead_status(db_session, business, "shortlisted", operator, "Busy place")
+    change_lead_status(db_session, other, "rejected", operator)
+    db_session.commit()
+
+    response = client.get(f"/api/businesses/{business.id}")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["name"], body["city"], body["country"], body["lead_status"]) == ("Zaiqa Grill", "Lahore", "PK", "shortlisted")
+    assert [contact["name"] for contact in body["contacts"]] == ["First", "Second"]
+    assert body["contacts"][0]["phone"] == "+923001234567"
+    assert body["contacts"][0]["consent_status"] == "unknown"
+    history = [(h["previous_status"], h["new_status"], h["reason"], h["changed_by_name"]) for h in body["status_history"]]
+    assert history == [
+        ("analysed", "shortlisted", "Busy place", "Test User"),
+        ("discovered", "analysed", None, None),
+    ]
+
+
+def test_view_unknown_business_returns_404(client, operator):
+    assert client.get(f"/api/businesses/{uuid.uuid4()}").status_code == 404
+    assert client.get("/api/businesses/not-an-id").status_code == 422

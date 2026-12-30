@@ -1,11 +1,13 @@
-"""M4 Leads: the only code that changes a lead's status (rule R6)."""
+"""M4 Leads: reading businesses, and the only code that changes a lead's status (rule R6)."""
 
+import uuid
 from datetime import datetime, timezone
 
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy import func
+from sqlalchemy.orm import Query, Session
 
-from app.models.business import Business, LeadStatusHistory
+from app.models.business import Business, Contact, LeadStatusHistory
 from app.models.user import User
 from app.models.values import LEAD_STATUSES
 
@@ -30,6 +32,62 @@ LEAD_STATUS_TRANSITIONS = {
     "do_not_contact": set(),
     "closed": {"shortlisted", "do_not_contact"},
 }
+
+
+def list_businesses_query(
+    db: Session, *, lead_status: str | None = None, city: str | None = None, search: str | None = None
+) -> Query:
+    """Businesses, newest first. `city` ignores case; `search` matches any part of the name."""
+    query = db.query(Business)
+    if lead_status is not None:
+        query = query.filter(Business.lead_status == lead_status)
+    if city and city.strip():
+        query = query.filter(func.lower(Business.city) == city.strip().lower())
+    if search and search.strip():
+        # autoescape: "%" and "_" typed by the user are ordinary characters.
+        query = query.filter(Business.name.icontains(search.strip(), autoescape=True))
+    # Businesses added together share a timestamp; the id keeps pages from overlapping.
+    return query.order_by(Business.created_at.desc(), Business.id)
+
+
+def get_business(db: Session, business_id: uuid.UUID) -> Business:
+    business = db.get(Business, business_id)
+    if business is None:
+        raise HTTPException(status_code=404, detail="Business not found.")
+    return business
+
+
+def list_contacts(db: Session, business_id: uuid.UUID) -> list[Contact]:
+    """Contacts of a business, in the order they were added."""
+    return (
+        db.query(Contact)
+        .filter(Contact.business_id == business_id)
+        .order_by(Contact.created_at, Contact.id)
+        .all()
+    )
+
+
+def list_status_history(db: Session, business_id: uuid.UUID) -> list[dict]:
+    """Status changes, newest first, with the name of who made each one (None for the system)."""
+    rows = (
+        db.query(LeadStatusHistory, User)
+        .outerjoin(User, LeadStatusHistory.changed_by == User.id)
+        .filter(LeadStatusHistory.business_id == business_id)
+        .order_by(LeadStatusHistory.changed_at.desc(), LeadStatusHistory.id)
+        .all()
+    )
+    return [
+        {
+            "id": entry.id,
+            "previous_status": entry.previous_status,
+            "new_status": entry.new_status,
+            "reason": entry.reason,
+            "changed_at": entry.changed_at,
+            "changed_by": entry.changed_by,
+            "changed_by_name": f"{user.first_name} {user.last_name}" if user else None,
+        }
+        for entry, user in rows
+    ]
 
 
 def change_lead_status(

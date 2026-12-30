@@ -116,6 +116,13 @@ The same check is shown in the app under **Settings → System status**.
 | POST | `/api/agent-configs/{id}/versions` | Admin: save changes as the next version. Send only the fields to change; the rest is copied from `{id}`, which can be an older version. The name cannot change. 409 if nothing differs from the latest version. Returns 201 |
 | PATCH | `/api/agent-configs/{id}` | Admin: switch one version on or off with `is_active`; nothing else can be changed |
 
+### Businesses API (any signed-in user)
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/businesses` | Paginated list, newest first. Filters: `lead_status`, `city` (ignores case), `search` (part of the name) |
+| GET | `/api/businesses/{id}` | One business with its `contacts` and `status_history` (newest first) |
+
 Optional settings in `.env`: `APP_ENV` (`development`, `test` or `production`),
 `CORS_ORIGINS`, `SESSION_COOKIE_SECURE` (set `true` behind HTTPS), `SESSION_HOURS`.
 See `.env.example`.
