@@ -175,3 +175,59 @@ def change_lead_status(
     db.flush()
 
     return current_business
+
+
+def create_business(db: Session, data: dict) -> Business:
+    """Create a manually entered business."""
+    name = data.get("name")
+
+    if not name or not name.strip():
+        raise HTTPException(
+            status_code=422,
+            detail="Business name cannot be empty.",
+        )
+
+    business = Business(**data)
+
+    db.add(business)
+    db.flush()
+    db.refresh(business)
+
+    return business
+
+
+def update_business(
+    db: Session,
+    business_id: uuid.UUID,
+    data: dict,
+) -> Business:
+    """Update business details without changing its lead status."""
+    business = get_business(db, business_id)
+
+    if not data:
+        raise HTTPException(
+            status_code=422,
+            detail="At least one field is required for an update.",
+        )
+
+    if "name" in data:
+        name = data["name"]
+        if name is None or not name.strip():
+            raise HTTPException(
+                status_code=422,
+                detail="Business name cannot be empty.",
+            )
+
+    if "country" in data and data["country"] is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Country cannot be empty.",
+        )
+
+    for field, value in data.items():
+        setattr(business, field, value)
+
+    db.flush()
+    db.refresh(business)
+
+    return business

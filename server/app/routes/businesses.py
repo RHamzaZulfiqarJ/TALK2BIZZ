@@ -8,7 +8,15 @@ from app.core.dependencies import get_current_user
 from app.core.pagination import Page, PageParams, paginate
 from app.database import get_db
 from app.schemas.business import BusinessDetailResponse, BusinessResponse, LeadStatus
-
+from app.schemas.business import BusinessCreate, BusinessUpdate
+from app.controllers.businesses import (
+    create_business,
+    get_business,
+    list_businesses_query,
+    list_contacts,
+    list_status_history,
+    update_business,
+)
 # Operators and admins both work with leads.
 router = APIRouter(dependencies=[Depends(get_current_user)])
 
@@ -38,3 +46,28 @@ def read_business(business_id: uuid.UUID, db: Session = Depends(get_db)):
         contacts=list_contacts(db, business_id),
         status_history=list_status_history(db, business_id),
     )
+
+@router.post("", response_model=BusinessResponse, status_code=201)
+def create_business_route(
+    payload: BusinessCreate,
+    db: Session = Depends(get_db),
+):
+    business = create_business(db, payload.model_dump())
+    db.commit()
+    db.refresh(business)
+    return business
+
+@router.patch("/{business_id}", response_model=BusinessResponse)
+def update_business_route(
+    business_id: uuid.UUID,
+    payload: BusinessUpdate,
+    db: Session = Depends(get_db),
+):
+    business = update_business(
+        db,
+        business_id,
+        payload.model_dump(exclude_unset=True),
+    )
+    db.commit()
+    db.refresh(business)
+    return business

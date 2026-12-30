@@ -69,3 +69,25 @@ class BusinessDetailResponse(BusinessResponse):
 
     contacts: list[ContactResponse]
     status_history: list[StatusChangeResponse]
+
+
+class BusinessCreate(BaseModel):
+    name: str
+    industry: str | None = None
+    description: str | None = None
+    address: str | None = None
+    city: str | None = None
+    country: str = "PK"
+    website_url: str | None = None
+    social_media_url: str | None = None
+
+
+class BusinessUpdate(BaseModel):
+    name: str | None = None
+    industry: str | None = None
+    description: str | None = None
+    address: str | None = None
+    city: str | None = None
+    country: str | None = None
+    website_url: str | None = None
+    social_media_url: str | None = None
