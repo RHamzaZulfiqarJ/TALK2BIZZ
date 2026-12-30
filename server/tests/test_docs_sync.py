@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 import app.models  # noqa: F401  (registers every table)
+from app.controllers.businesses import LEAD_STATUS_TRANSITIONS
 from app.database import Base
 from app.models import values
 
@@ -47,3 +48,13 @@ def test_data_dictionary_lists_every_allowed_value(name):
     dictionary = (DOCS / "data-dictionary.md").read_text(encoding="utf-8")
     missing = [v for v in VALUE_LISTS[name] if f"`{v}`" not in dictionary]
     assert not missing, f"{name}: add {missing} to data-dictionary.md"
+
+
+def test_lead_status_transitions_match_the_data_dictionary():
+    dictionary = (DOCS / "data-dictionary.md").read_text(encoding="utf-8")
+    section = dictionary.split("## Lead status transitions")[1].split("\n## ")[0]
+    documented = {
+        row[1]: set(re.findall(r"`(\w+)`", row[2]))
+        for row in re.finditer(r"^\| `(\w+)` \| (.*) \|$", section, re.M)
+    }
+    assert documented == LEAD_STATUS_TRANSITIONS

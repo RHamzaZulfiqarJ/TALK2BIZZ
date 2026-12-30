@@ -1,5 +1,8 @@
+"""M4 Leads: the only code that changes a lead's status (rule R6)."""
+
+from datetime import datetime, timezone
+
 from fastapi import HTTPException
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models.business import Business, LeadStatusHistory
@@ -7,26 +10,25 @@ from app.models.user import User
 from app.models.values import LEAD_STATUSES
 
 
+# Must match "Lead status transitions" in docs/database/data-dictionary.md
+# (checked in tests/test_docs_sync.py). A do-not-contact request is honoured
+# from every status and is permanent (decision D-023).
 LEAD_STATUS_TRANSITIONS = {
-    "discovered": {"analysed", "rejected", "closed"},
-    "analysed": {"shortlisted", "rejected", "closed"},
-    "shortlisted": {"approved_for_calling", "rejected", "closed"},
-    "rejected": {"shortlisted", "closed"},
-    "approved_for_calling": {
-        "contacted", "shortlisted", "do_not_contact", "closed"
-    },
+    "discovered": {"analysed", "rejected", "do_not_contact", "closed"},
+    "analysed": {"shortlisted", "rejected", "do_not_contact", "closed"},
+    "shortlisted": {"approved_for_calling", "rejected", "do_not_contact", "closed"},
+    "rejected": {"shortlisted", "do_not_contact", "closed"},
+    "approved_for_calling": {"contacted", "shortlisted", "do_not_contact", "closed"},
     "contacted": {
         "callback_scheduled", "qualified", "not_interested",
-        "do_not_contact", "approved_for_calling", "closed"
+        "do_not_contact", "approved_for_calling", "closed",
     },
     "callback_scheduled": {"contacted", "do_not_contact", "closed"},
-    "qualified": {
-        "meeting_booked", "not_interested", "do_not_contact", "closed"
-    },
-    "meeting_booked": {"qualified", "closed"},
-    "not_interested": {"closed"},
+    "qualified": {"meeting_booked", "not_interested", "do_not_contact", "closed"},
+    "meeting_booked": {"qualified", "do_not_contact", "closed"},
+    "not_interested": {"do_not_contact", "closed"},
     "do_not_contact": set(),
-    "closed": {"shortlisted"},
+    "closed": {"shortlisted", "do_not_contact"},
 }
 
 
@@ -37,13 +39,21 @@ def change_lead_status(
     user: User | None,
     reason: str | None = None,
 ) -> Business:
+    """Move a lead to `new_status` and record it in lead_status_history (M4.1, rule R6).
 
+    `user` is None when the system makes the change. Does NOT commit: the caller
+    does, so the change can be one step of a larger one that succeeds or fails
+    as a whole (e.g. rule R2: contact, approvals and lead together).
+    """
     # Validate the requested status.
     if new_status not in LEAD_STATUSES:
         raise HTTPException(
             status_code=422,
             detail="Invalid lead status."
         )
+
+    # Send the caller's unsaved edits first: the refresh below would discard them.
+    db.flush()
 
     # Lock and refresh the business record before changing it.
     current_business = (
@@ -97,18 +107,13 @@ def change_lead_status(
         previous_status=previous_status,
         new_status=new_status,
         reason=reason.strip() if reason and reason.strip() else None,
+        # Not the database default: that is the same for every change in one transaction.
+        changed_at=datetime.now(timezone.utc),
     )
 
     # Update status and history together.
     current_business.lead_status = new_status
     db.add(history)
-
-    try:
-        db.commit()
-        db.refresh(current_business)
-
-    except SQLAlchemyError:
-        db.rollback()
-        raise
+    db.flush()
 
     return current_business

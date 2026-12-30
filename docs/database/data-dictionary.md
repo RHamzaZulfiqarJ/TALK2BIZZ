@@ -103,23 +103,24 @@ with each value a pinned name plus revision or checkpoint hash.
 
 ## Lead status transitions
 
+A do-not-contact request is honoured from every status and is permanent (D-023).
 Only these changes are allowed. Each one writes a `lead_status_history` row in the
 same transaction (rule R6).
 
 | From | Allowed next statuses |
 |---|---|
-| `discovered` | `analysed`, `rejected`, `closed` |
-| `analysed` | `shortlisted`, `rejected`, `closed` |
-| `shortlisted` | `approved_for_calling`, `rejected`, `closed` |
-| `rejected` | `shortlisted` (a human reconsidered), `closed` |
+| `discovered` | `analysed`, `rejected`, `do_not_contact`, `closed` |
+| `analysed` | `shortlisted`, `rejected`, `do_not_contact`, `closed` |
+| `shortlisted` | `approved_for_calling`, `rejected`, `do_not_contact`, `closed` |
+| `rejected` | `shortlisted` (a human reconsidered), `do_not_contact`, `closed` |
 | `approved_for_calling` | `contacted`, `shortlisted` (approval expired or revoked), `do_not_contact`, `closed` |
 | `contacted` | `callback_scheduled`, `qualified`, `not_interested`, `do_not_contact`, `approved_for_calling` (new approval for another attempt), `closed` |
 | `callback_scheduled` | `contacted`, `do_not_contact`, `closed` |
 | `qualified` | `meeting_booked`, `not_interested`, `do_not_contact`, `closed` |
-| `meeting_booked` | `qualified` (meeting cancelled), `closed` |
-| `not_interested` | `closed` |
+| `meeting_booked` | `qualified` (meeting cancelled), `do_not_contact`, `closed` |
+| `not_interested` | `do_not_contact`, `closed` |
 | `do_not_contact` | none (terminal) |
-| `closed` | `shortlisted` (reopened by an admin, with a reason) |
+| `closed` | `shortlisted` (reopened by an admin, with a reason), `do_not_contact` |
 
 ## Call approval transitions
 
@@ -138,7 +139,7 @@ same transaction (rule R6).
 | R3 | The agent's first turn is in state `disclosure` and speaks the config's `disclosure_text` before any pitch | State machine | FR-C1 |
 | R4 | `quoted_price_pkr` must lie in the approval config's [`min_price_pkr`, `max_price_pkr`] and `discount_pct` ≤ `max_discount_pct`. Otherwise the reply is replaced (`rule_blocked` event) and the call is offered to a human | State machine + `CHECK` on `agent_configs` (min ≤ max, 0 ≤ discount ≤ 100) | FR-D5 |
 | R5 | The content of an `agent_configs` row is never edited: a change creates a new `version`. Only `is_active` can be switched on an existing version. Calls point to the version their approval pinned | `app/controllers/agent_configs.py`; `PATCH` accepts only `is_active` | NFR-9 |
-| R6 | `businesses.lead_status` changes only through one service function, which checks the transition table above and writes `lead_status_history` in the same transaction | Service layer | |
+| R6 | `businesses.lead_status` changes only through one service function, which checks the transition table above and writes `lead_status_history` in the same transaction | `change_lead_status` in `app/controllers/businesses.py`. It does not commit: the caller does, so it can be one step of a larger change (e.g. R2) | |
 | R7 | One organiser cannot have overlapping `confirmed` meetings; `ends_at > starts_at` | PostgreSQL exclusion constraint on (`organiser_id`, time range) where `status = 'confirmed'` (needs the `btree_gist` extension; migration `a3d5e7f9b1c2`) + `CHECK` | Proposal: no double booking |
 | R8 | Call audio is stored (`recording_uri`) only when the caller was told and agreed (`recording_consent_confirmed`) | Calling service | FR-C4 |
 | R9 | Extraction fields not stated on the call are the string `"unknown"`, never guessed. `confirmed_fields` is written only by a human | Extractor + API | FR-E4 |

@@ -33,6 +33,7 @@ supervisor), **Open** (undecided, with who decides).
 | D-020 | 2026-12-29 | Only admins create accounts, and new accounts are operators. An admin can promote someone in Settings → Users | Resolves O-7 and ends the temporary rule in D-005 once M2.7 is built. The first admin comes from the seed command |
 | D-021 | 2026-12-29 | The agent sells business automation services, not websites | Resolves O-1. Sets the call script, the agent config's offer and the `offering_specific` extraction fields |
 | D-022 | 2026-12-29 | Call data is kept until its lead is closed | Resolves O-5. Closing a lead makes its calls due for the clean-up job (M13.3); no `retention_until` is set while the lead is open |
+| D-023 | 2026-12-29 | A lead can move to `do_not_contact` from every status, including `closed`, and stays there | A request not to be contacted must always be honoured. Before, it was refused for leads that were e.g. shortlisted or had a meeting booked |
 
 ## Proposed
 
